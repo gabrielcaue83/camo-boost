@@ -209,5 +209,6 @@ export function criarArmaHero(hero, { aoTrocar } = {}) {
     if (visivel && !trocou) renderer.render(cena, camera);
   }
 
+  if (import.meta.env.DEV) window.__heroArma = { pivo, camera, est, canvas }; // teste pelo console
   return { entrar, quadro, ligarVitrine };
 }

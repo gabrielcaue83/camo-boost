@@ -5,6 +5,7 @@ import Lenis from 'lenis';
 import { iniciarHero } from './hero.js';
 import { iniciarVitrine } from './arma/vitrine.js';
 import { iniciarPreloader } from './preloader.js';
+import { vigiarQuadros } from './qualidade.js';
 import { iniciarPerguntas } from './perguntas.js';
 import { iniciarRastreio } from './rastreio.js';
 import { iniciarPrecos } from './precos/precos.js';
@@ -60,5 +61,6 @@ iniciarPreloader({
     lenis.start();
     if (!hero.reduzir) hero.entrada.play(0);
     ScrollTrigger.refresh();
+    gsap.delayedCall(3, vigiarQuadros); // modo leve: mede depois que a entrada da hero assenta
   },
 });

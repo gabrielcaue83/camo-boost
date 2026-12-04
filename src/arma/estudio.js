@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { densidade as densidadeAtual, aoMudarQualidade } from '../qualidade.js';
 
 // Tudo que a arma precisa para ficar bonita, igual em qualquer lugar do site
 // (preloader e vitrine): renderizador, "estúdio" que ela reflete e as luzes.
@@ -10,7 +11,6 @@ export const ESTUDIO = {
   luzChave: 2.2, // luz branca principal (de cima, à esquerda)
   luzContra: 3.0, // recorte amarelo por trás
   luzBaixo: 0.6, // preenchimento azulado por baixo
-  densidade: 1.5, // limite de pixels por ponto da tela (devicePixelRatio)
 };
 
 // "Estúdio" que a arma reflete: a sala padrão + faixas de luz fortes (softboxes).
@@ -34,10 +34,17 @@ function criarAmbiente() {
 }
 
 /** Renderizador + cena com reflexos e luzes prontos. */
-export function criarEstudio(canvas, { reflexo = ESTUDIO.reflexo } = {}) {
+export function criarEstudio(canvas, { reflexo = ESTUDIO.reflexo, densidade = 'arma' } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  // armas em tela cheia com shader pesado: até 1,5x de densidade (em tela retina, 2x custava ~78% a mais de pixels)
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ESTUDIO.densidade));
+  // armas em tela cheia com shader pesado: densidade limitada (qualidade.js: 1,5× no
+  // computador, 1,25× no celular, e desce sozinha se o aparelho penar)
+  if (densidade) {
+    renderer.setPixelRatio(densidadeAtual(densidade));
+    const parar = aoMudarQualidade(() => {
+      if (!canvas.isConnected) return parar(); // canvas que já saiu da página (preloader)
+      renderer.setPixelRatio(densidadeAtual(densidade));
+    });
+  }
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = ESTUDIO.exposicao;
   renderer.outputColorSpace = THREE.SRGBColorSpace;

@@ -1,3 +1,5 @@
+import { densidade, aoMudarQualidade } from './qualidade.js';
+
 // Fundo de topografia militar, vivo (WebGL puro, sem Three.js).
 // Curvas de nível que andam devagar, curva-mestra a cada 5 linhas (como nas
 // cartas militares), grade de coordenadas com cruzetas, um pulso de radar
@@ -17,7 +19,6 @@ export const TOPO = {
   cruzeta: 0.22, // opacidade das cruzetas (+) nos cruzamentos da grade
   pulso: { periodo: 5.5, largura: 140, forca: 0.85 }, // radar: s entre pulsos, px de espessura, brilho
   mouse: { raio: 260, forca: 1 }, // px do brilho amarelo em volta do mouse
-  dpr: 1.5, // limite de resolução (canvas de tela inteira)
 };
 
 export const CORES = {
@@ -187,7 +188,7 @@ export function criarTopo(canvas, { forca = 1 } = {}) {
   const U = {};
   for (const nome of ['uTempo', 'uDpr', 'uEntrada', 'uFase', 'uLuz', 'uTela', 'uMouse', 'uDesloc', 'uIris', 'uForca', 'uCorLinha', 'uCorDestaque', 'uOrigemY', 'uEmenda', 'uForcaTopo', 'uCorTopo', 'uDestaqueTopo', 'uCorNova', 'uLinhaNova', 'uCortina', 'uCortinaLado', 'uCortinaInclina']) U[nome] = gl.getUniformLocation(prog, nome);
 
-  const dpr = Math.min(window.devicePixelRatio || 1, TOPO.dpr);
+  let dpr = densidade('topo'); // qualidade.js: 1× no celular, desce sozinha se o aparelho penar
   let w = 0, h = 0;
   const medir = () => {
     w = canvas.clientWidth || innerWidth;
@@ -198,6 +199,7 @@ export function criarTopo(canvas, { forca = 1 } = {}) {
   };
   medir();
   addEventListener('resize', medir);
+  aoMudarQualidade(() => { dpr = densidade('topo'); medir(); });
 
   // estado que o hero.js controla (o GSAP anima "entrada" e "luz" direto)
   // cores em 0..1 (sRGB); o GSAP pode animar cada canal direto (ex.: troca de camo)

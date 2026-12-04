@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { desenharCurvas } from './curvas.js';
+import { densidade, aoMudarQualidade } from './qualidade.js';
 
 // Fundo do rastreio: carta da operação. Curvas de nível apagadas, marcas de
 // referência e escala (desenhadas uma vez numa camada guardada) e, por cima,
@@ -9,7 +10,6 @@ import { desenharCurvas } from './curvas.js';
 // A rota contorna o texto e o painel: é montada a partir de onde eles estão.
 
 export const MAPA = {
-  dpr: 1.5, // limite de resolução do canvas
   curvas: { cor: 'rgba(244,244,241,0.055)', corMestra: 'rgba(244,244,241,0.11)', escala: 0.0015, semente: 3, niveis: 14 },
   cruz: 180, // px entre as marcas "+" de referência
   amostras: 420, // pontos da rota (Catmull-Rom)
@@ -219,7 +219,7 @@ export function criarMapa(secao) {
     w = secao.clientWidth;
     h = secao.clientHeight;
     if (!w || !h) return;
-    dpr = Math.min(devicePixelRatio || 1, MAPA.dpr);
+    dpr = densidade('mapa'); // qualidade.js
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     tracar();
@@ -229,6 +229,7 @@ export function criarMapa(secao) {
   let espera;
   new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(medir, 120); }).observe(secao);
   medir();
+  aoMudarQualidade(medir);
 
   // emendas: com a borda de cima (ou de baixo) da seção na tela, o mapa se
   // dissolve no preto em vez de começar num corte seco; presa, não tem degradê

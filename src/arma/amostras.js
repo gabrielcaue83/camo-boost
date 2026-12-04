@@ -20,7 +20,7 @@ export function gerarAmostras(ids = CAMOS.map((c) => c.id)) {
   const faltam = ids.filter((id) => !cache.has(id));
   if (!faltam.length) return ids.map((id) => cache.get(id));
   const canvas = document.createElement('canvas');
-  const { renderer, cena } = criarEstudio(canvas);
+  const { renderer, cena } = criarEstudio(canvas, { densidade: null });
   renderer.setPixelRatio(1);
   renderer.setSize(AMOSTRA.tamanho, AMOSTRA.tamanho, false);
 
