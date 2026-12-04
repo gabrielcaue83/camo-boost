@@ -6,6 +6,8 @@
     <meta name="theme-color" content="#0a0a0b" />
     <title>CAMO//BOOST — Boost de camuflagem para Warzone</title>
     <meta name="description" content="Boost de camuflagens para Warzone." />
+    <!-- a arma 3D começa a baixar junto com o HTML (não espera o JS): o preloader termina antes -->
+    <link rel="preload" href="/modelos/arma.glb" as="fetch" type="model/gltf-binary" crossorigin="anonymous" />
     <!-- CSS crítico: evita piscar o site cru antes do CSS/JS carregar (e já prepara o terreno do preloader) -->
     <style>
       html, body { background: #0a0a0b; margin: 0; }
@@ -21,18 +23,37 @@
     <!-- Preloader: contorno da arma se desenha com o download, vira 3D e passa as camos -->
     <div class="preloader preloader--espera" role="status" aria-label="Carregando">
       <canvas class="preloader__arma" aria-hidden="true"></canvas>
-      <svg class="preloader__contorno" viewBox="135 40 751 432" preserveAspectRatio="none" aria-hidden="true">
-        <path pathLength="1" d="M222 92 L240 74 L742 72 L762 82 L766 100 L766 160 L742 168 L612 176 L602 186 L420 186 L410 180 L400 184 L246 184 L224 170 Z" />
-        <path pathLength="1" d="M252 62 H742 V72" />
-        <path pathLength="1" d="M298 74 L300 52 L310 42 L336 42 L345 52 L347 74" />
-        <path pathLength="1" d="M652 74 L655 50 L665 40 L700 40 L712 52 L712 74" />
-        <path pathLength="1" d="M245 121 H402 V158 H245 Z" />
-        <path pathLength="1" d="M226 133 H190 M190 147 H226 M195 130 H135 V150 H195 Z" />
-        <path pathLength="1" d="M412 186 L420 205 L432 220 L510 222 L522 212 L522 186" />
-        <path pathLength="1" d="M505 186 L602 186 L608 205 L600 232 L598 260 L603 300 L600 330 L522 332 L516 300 L512 250 L507 215 Z" />
-        <path pathLength="1" d="M508 332 L572 332 L568 456 L503 456 Z M497 456 L576 456 L574 472 L496 472 Z" />
-        <path pathLength="1" d="M766 112 H840 M766 134 H844" />
-        <path pathLength="1" d="M838 100 L872 100 L886 114 L886 238 L878 256 L862 256 L850 212 L842 170 L846 140 L838 128 Z" />
+      <!-- contorno tirado do próprio GLB (vista do preloader): borda externa + quinas e sobreposições visíveis -->
+      <svg class="preloader__contorno" viewBox="0 0 1000 584" preserveAspectRatio="none" aria-hidden="true">
+        <path pathLength="1" d="M738.4 -1.9L729.2 5.2L724.4 13.2L712.5 13.2L710.4 16.5L705 12.2L693.1 12.2L688.2 26.7L682.9 30L682.3 33.7L672.6 33.7L671.5 27.3L661.8 28.3L659.7 33.7L648.9 33.7L647.8 27.3L638.1 27.3L634.8 33.7L626.2 33.7L624.1 27.3L615.4 27.3L612.2 33.7L600.3 33.7L598.2 27.3L590.6 27.3L587.4 33.7L576.6 33.7L574.4 27.3L565.8 27.3L563.6 33.7L551.8 33.7L549.6 27.3L541 28.3L539.9 33.7L527 33.7L524.8 27.3L516.2 27.3L514 33.7L503.2 33.7L501.1 27.3L492.4 27.3L490.3 33.7L479.5 33.7L477.3 27.3L468.7 27.3L466.6 33.7L454.7 33.7L452.5 27.3L445 27.3L441.7 33.7L429.9 33.7L427.7 27.3L420.2 27.3L418 33.7L407.2 33.7L405.1 27.3L395.4 27.3L393.2 33.7L382.4 33.7L380.3 27.3L370.5 27.3L369.5 33.7L357.6 33.7L355.4 27.3L346.8 27.3L343.6 33.7L333.9 33.7L330.6 27.3L322 27.3L319.8 33.7L309.1 33.7L306.9 27.3L297.2 27.3L295 33.7L285.3 33.7L282.1 27.3L273.5 27.3L270.2 32.7L269.1 24L280.5 23.5L278.9 14.3L258.4 14.3L255.7 12.7L253.5 4.1L249.7 -0.8L233.5 0.3L229.8 1.9L229.2 14.3L221.7 7.8L213 11.1L188.2 12.2L185.5 20.3L185 33.7L181.8 33.7L181.2 30L177.4 27.3L162.3 28.3L148.3 54.2L133.2 54.2L130 57.5L117 58.6L113.3 64.5L114.3 80.7L117 83.4L126.7 83.4L127.3 88.2L123 91.5L120.8 101.2L108.4 123.3L85.8 123.3L81.4 116.8L73.9 126.5L67.4 126.5L63.1 122.2L1.6 122.2L-1.1 124.9L-2.2 144.3L1.6 152.4L64.2 152.4L66.3 150.2L75 150.2L81.4 157.8L84.1 157.3L85.8 152.4L109.5 152.4L111.1 182.1L117 186.9L127.8 188L145.1 172.9L168.8 174L155.9 175.1L153.7 178.3L144 182.6L143.5 187.5L149.4 192.3L180.7 193.4L182.8 186.9L187.2 186.9L189.3 193.4L195.8 194.5L199.6 192.9L200.1 186.9L208.7 186.9L210.9 193.4L221.7 193.4L222.8 186.9L232.5 186.9L233 191.8L237.9 194.5L244.3 193.4L246.5 186.9L255.1 186.9L255.7 191.8L261.6 194.5L267.5 192.9L268.1 186.9L277.8 186.9L278.3 191.8L282.1 194.5L289.6 193.4L290.7 186.9L299.3 186.9L301 192.9L303.7 194.5L311.2 193.4L312.3 186.9L319.8 186.9L322 193.4L351.1 192.3L356 188.5L356 183.1L349.5 178.8L348.4 174.5L360.8 174L366.2 170.7L383 230.6L383 238.2L378.6 245.7L382.4 251.7L480.6 252.7L490.3 248.4L497.8 248.4L501.6 251.1L504.9 259.7L505.9 311.5L504.9 329.9L501.6 337.4L500.5 349.3L488.7 382.7L490.3 386.5L502.7 390.3L499.5 446.4L491.9 494.9L479 556.4L479 565L486 569.9L564.7 585L567.4 581.2L569.6 564L572.8 558.6L587.9 475.5L596.6 419.4L598.7 391.4L600.3 389.7L618.7 389.7L622.4 387L625.7 357.9L625.7 311.5L620.3 270.5L612.7 236L612.7 217.7L618.7 209.6L623 208.5L632.7 199.9L737.3 200.9L740 214.4L738.9 224.1L742.7 226.8L750.8 218.7L750.8 214.4L747.6 211.2L748.1 200.9L813.9 200.9L823.6 197.7L826.3 186.4L836 183.1L837.1 171.3L842.5 168L842.5 163.7L836 158.3L836.6 137.3L911 135.1L938 137.3L939.6 141.1L940.7 210.1L962.3 283.5L967.6 293.2L972.5 297L989.8 299.1L994.6 295.3L993.5 291L995.7 287.8L993.5 285.6L995.7 281.3L993.5 278.1L995.7 274.8L993.5 271.6L995.7 267.3L993.5 265.1L995.7 260.8L993.5 257.6L995.7 254.3L993.5 251.1L995.7 249L994.6 226.3L996.8 224.1L994.6 220.9L996.8 217.7L994.6 214.4L996.8 212.3L994.6 209L996.8 206.9L994.6 202.6L996.8 198.3L994.6 196.1L996.8 193.9L995.7 183.1L997.9 179.9L995.7 176.7L997.9 173.4L995.7 169.1L997.9 167L995.7 163.7L997.9 160.5L997.9 152.9L995.7 150.8L997.9 149.7L996.8 144.3L998.9 142.2L996.8 140L998.9 136.8L996.8 132.4L998.9 131.4L997.9 126L1000 123.8L997.9 120.6L1000 118.4L998.9 106.6L1001.1 103.3L998.9 99L1001.1 95.8L998.4 93.1L943.4 93.1L940.7 95.8L939.6 103.3L933.7 103.9L932.6 106L924 106L921.8 102.8L838.7 102.8L826.3 94.7L825.2 85L835.5 84.4L839.3 80.7L839.3 54.8L826.9 53.2L823.6 57.5L811.8 56.4L810.1 48.3L803.1 39.1L795.6 34.8L785.3 33.2L788.6 25.6L792.9 24.6L792.3 19.7L771.9 19.7L750.3 13.2L743.3 0.8L738.4 -1.9Z" />
+        <path pathLength="1" d="M379.7 174.5L381.3 174L384.6 179.4L459 179.4L464.9 200.4L454.2 218.7L454.2 223.1L463.9 232.8L459.5 237.1L461.2 238.7L473.6 228.5L484.4 210.1L486.5 197.2L489.2 198.8L497.3 200.4L497.3 225.2L494.1 238.2L488.1 243L481.7 246.3L398.6 246.3L390.5 237.1L377.6 184.2L379.7 174.5Z" />
+        <path pathLength="1" class="preloader__fino" d="M390 39.7L716.8 40.8" />
+        <path pathLength="1" class="preloader__fino" d="M306.9 117.3L474.1 119.5L330.6 120.6L338.2 128.1" />
+        <path pathLength="1" class="preloader__fino" d="M302.6 56.9L393.2 58L393.2 63.4L416.9 63.4L325.2 65.6L373.8 64.5L375.9 61.2L392.1 62.3L382.4 61.2L392.1 59.1" />
+        <path pathLength="1" class="preloader__fino" d="M774 27.8L777.2 28.9L777.2 34.3L784.8 34.3L784.8 42.9L634.8 42.9L720.1 44" />
+        <path pathLength="1" class="preloader__fino" d="M557.2 56.9L685.5 56.9L558.3 58" />
+        <path pathLength="1" class="preloader__fino" d="M249.7 94.7L308 99L482.7 100.1L483.8 104.4" />
+        <path pathLength="1" class="preloader__fino" d="M271.3 97.9L310.1 102.2L481.7 101.2L481.7 127.1" />
+        <path pathLength="1" class="preloader__fino" d="M178.5 34.3L171 34.3L169.9 38.6L186.1 40.8L385.7 39.7" />
+        <path pathLength="1" class="preloader__fino" d="M172.1 175.6L339.3 175.6" />
+        <path pathLength="1" class="preloader__fino" d="M287.5 100.1L443.9 100.1" />
+        <path pathLength="1" class="preloader__fino" d="M945.5 100.1L946.6 210.1L958.5 250" />
+        <path pathLength="1" class="preloader__fino" d="M181.8 170.2L324.2 169.1" />
+        <path pathLength="1" class="preloader__fino" d="M320.9 45.1L459 45.1" />
+        <path pathLength="1" class="preloader__fino" d="M145.1 148.6L155.9 162.7L265.9 162.7" />
+        <path pathLength="1" class="preloader__fino" d="M546.4 68.8L670.4 68.8" />
+        <path pathLength="1" class="preloader__fino" d="M649.9 71L539.9 72" />
+        <path pathLength="1" class="preloader__fino" d="M520.5 196.1L629.5 197.2" />
+        <path pathLength="1" class="preloader__fino" d="M257.3 60.2L213 62.3L267 63.4" />
+        <path pathLength="1" class="preloader__fino" d="M510.8 196.1L605.7 199.3" />
+        <path pathLength="1" class="preloader__fino" d="M504.3 390.3L598.2 390.3" />
+        <path pathLength="1" class="preloader__fino" d="M267 117.3L282.1 119.5L282.1 132.4L281 129.2L272.4 129.2L281 126L281 120.6L270.2 120.6L271.3 128.1L267 131.4L268.1 119.5" />
+        <path pathLength="1" class="preloader__fino" d="M278.9 133.5L298.3 132.4L299.3 144.3L296.1 150.8L303.7 150.8L304.7 164.8L333.9 161.6" />
+        <path pathLength="1" class="preloader__fino" d="M388.9 164.8L418 165.9L421.2 172.4L387.8 172.4L406.1 172.4" />
+        <path pathLength="1" class="preloader__fino" d="M826.9 99L826.9 185.3" />
+        <path pathLength="1" class="preloader__fino" d="M561.5 42.9L633.8 42.9L624.1 45.1L627.3 47.2" />
+        <path pathLength="1" class="preloader__fino" d="M283.2 117.3L303.7 119.5L303.7 132.4L312.3 132.4L312.3 148.6L311.2 133.5L303.7 134.6L302.6 138.9" />
+        <path pathLength="1" class="preloader__fino" d="M564.7 162.7L590.6 162.7L593.9 167L591.7 173.4L557.2 173.4L559.3 170.2L564.7 171.3" />
       </svg>
       <p class="preloader__nome" aria-hidden="true"></p>
       <p class="preloader__contador"><span class="preloader__numero">000</span>%</p>
@@ -117,45 +138,161 @@
         <div class="onda" aria-hidden="true"></div>
       </section>
 
-      <!-- Como funciona: briefing da operação (rota que se desenha com a rolagem) -->
-      <section class="missao" id="como-funciona" aria-labelledby="missao-titulo">
-        <header class="missao__cabeca">
-          <p class="missao__rotulo-caixa"><span class="missao__rotulo">Como funciona</span></p>
-          <h2 class="missao__titulo" id="missao-titulo"><span><span>Missão em</span></span><span><span>4 fases</span></span></h2>
-        </header>
-        <div class="missao__palco"></div>
+      <!-- Preços: calculadora do grind. Escolhe até onde ir, quantas armas e as Camos de Maestria; o recibo imprime linha a linha -->
+      <section class="loja" id="precos" aria-labelledby="loja-titulo">
+        <div class="loja__monta">
+          <header class="loja__cabeca">
+            <p class="loja__rotulo-caixa"><span class="loja__rotulo">Preços · Monte seu boost</span></p>
+            <h2 class="loja__titulo" id="loja-titulo"><span><span>Pule o grind</span></span><span><span>do seu jeito.</span></span></h2>
+          </header>
+
+          <div class="passo">
+            <p class="passo__titulo"><b>01</b> Até qual camo?</p>
+            <div class="degraus" role="radiogroup" aria-label="Até qual camo do arsenal"></div>
+          </div>
+
+          <div class="passo">
+            <p class="passo__titulo"><b>02</b> Quantas armas?</p>
+            <div class="armas">
+              <button class="armas__botao" type="button" data-passo="-1" aria-label="Menos uma arma">−</button>
+              <output class="armas__num" aria-live="polite">1</output>
+              <button class="armas__botao" type="button" data-passo="1" aria-label="Mais uma arma">+</button>
+              <input class="armas__faixa" type="range" min="1" max="33" value="1" aria-label="Quantidade de armas" />
+            </div>
+            <p class="armas__nota"></p>
+          </div>
+
+          <div class="passo">
+            <p class="passo__titulo"><b>03</b> Camos de Maestria <small>opcional</small></p>
+            <div class="frentes"></div>
+            <p class="frentes__nota">Exigem a Divergência: escolher uma já leva o arsenal até ela.</p>
+          </div>
+        </div>
+
+        <div class="loja__saida">
+          <div class="impressora" aria-hidden="true"><span class="impressora__fenda"></span><span class="impressora__luz"></span></div>
+          <div class="recibo" role="region" aria-label="Recibo do pedido">
+            <div class="recibo__papel">
+              <div class="recibo__topo">
+                <p class="recibo__marca">CAMO<b>//</b>BOOST</p>
+                <p class="recibo__sub">Recibo de grind</p>
+                <p class="recibo__meta"><span class="recibo__pedido"></span><span class="recibo__data"></span></p>
+              </div>
+              <ul class="recibo__linhas"></ul>
+              <div class="recibo__contas"></div>
+              <div class="recibo__total"><span>Total</span><strong class="recibo__valor">R$ 0,00</strong></div>
+              <div class="recibo__horas">
+                <p class="recibo__horas-rotulo">Você economiza</p>
+                <p class="recibo__horas-num"><span>0</span> h</p>
+                <p class="recibo__prazo"></p>
+              </div>
+              <div class="recibo__barras" aria-hidden="true"></div>
+            </div>
+          </div>
+          <a class="botao botao--amarelo recibo__comprar" href="#contratar"><span class="botao__rolo" data-texto="Fechar pedido"><span>Fechar pedido</span></span></a>
+        </div>
+
+        <!-- celular: total sempre à vista enquanto monta -->
+        <div class="loja__barra" aria-hidden="true">
+          <span class="loja__barra-total"><small>Total</small><b>R$ 0,00</b></span>
+          <button class="loja__barra-ver" type="button" tabindex="-1">Ver recibo ↓</button>
+        </div>
       </section>
 
-      <!-- Preços: radar além do horizonte (Coreia em nuvem de pontos) que termina dentro da loja -->
-      <section class="rumo" id="precos" aria-labelledby="rumo-titulo">
-        <canvas class="rumo__cena" aria-hidden="true"></canvas>
-        <div class="rumo__rotulos" aria-hidden="true">
-          <span class="rumo__anel">100 km</span><span class="rumo__anel">200 km</span><span class="rumo__anel">300 km</span><span class="rumo__anel">400 km</span>
-          <span class="rumo__rotulo-loja">Loja identificada</span>
-        </div>
-        <div class="rumo__painel">
-          <p class="rumo__rotulo-caixa"><span class="rumo__rotulo">Preços · Radar de loja</span></p>
-          <h2 class="rumo__titulo" id="rumo-titulo"><span><span>Rumo</span></span><span><span>à loja.</span></span></h2>
-          <div class="rumo__etapa" aria-live="polite">
-            <p class="rumo__num">01 / 04</p>
-            <h3 class="rumo__etapa-titulo">Varredura iniciada</h3>
-            <p class="rumo__etapa-texto">O radar acorda em Busan e varre a península de ponta a ponta atrás do caminho até a sua camo.</p>
-          </div>
-          <dl class="rumo__contadores">
-            <div><dt>Alcance</dt><dd><b data-cont="alcance">0</b> km</dd></div>
-            <div><dt>Abertura</dt><dd><b data-cont="abertura">0</b> graus</dd></div>
-            <div><dt>Armas cobertas</dt><dd><b data-cont="armas">0</b></dd></div>
-          </dl>
-          <a class="botao botao--amarelo" href="#loja"><span class="botao__rolo" data-texto="Ver preços"><span>Ver preços</span></span></a>
-        </div>
-        <!-- a loja, dentro da cena 3D: cartões presos aos pedestais (posição vem do JS) -->
-        <div class="rumo__loja" id="loja">
-          <header class="rumo__loja-cabeca">
-            <p class="rumo__letreiro" aria-hidden="true">Loja</p>
-            <h3 class="rumo__loja-titulo">Escolha <span>sua camo</span></h3>
+
+      <!-- Como funciona: rastreio do pedido. Simula o boost do pedido montado na calculadora; a rolagem avança o tempo -->
+      <section class="rastreio" id="rastreio" aria-labelledby="rastreio-titulo">
+        <div class="rastreio__palco">
+          <header class="rastreio__cabeca">
+            <p class="rastreio__rotulo-caixa"><span class="rastreio__rotulo">Como funciona · Rastreio</span></p>
+            <h2 class="rastreio__titulo" id="rastreio-titulo"><span><span>Acompanhe</span></span><span><span>ao vivo.</span></span></h2>
+            <p class="rastreio__apoio">É o pedido que você montou aí em cima, do Pix até a camo liberada. Mude a calculadora e o rastreio muda junto.</p>
+            <p class="rastreio__rolar" aria-hidden="true"><i></i> Role para avançar o tempo</p>
           </header>
-          <div class="rumo__vitrines"></div>
+          <div class="rp" role="group" aria-label="Simulação do acompanhamento do pedido">
+            <div class="rp__topo">
+              <div><small>Pedido nº</small><b class="rp__num">—</b></div>
+              <div><small>Agora</small><b class="rp__relogio">—</b></div>
+              <span class="rp__status">Confirmado</span>
+            </div>
+            <ol class="rp__etapas"><li>Confirmado</li><li>Acesso</li><li>Em boost</li><li>Entregue</li></ol>
+            <div class="rp__contador">
+              <p class="rp__atual"><span class="rp__nome"></span><b class="rp__qtd"></b></p>
+              <div class="rp__grade"></div>
+              <div class="rp__barra" hidden><i></i></div>
+            </div>
+            <div class="rp__log"><ol></ol></div>
+            <p class="rp__eta"><span>Entrega estimada</span><b class="rp__prazo"></b></p>
+          </div>
         </div>
+      </section>
+
+      <!-- Perguntas frequentes. ⚠ PROVISÓRIO: respostas de exemplo, confira com o seu serviço antes de publicar -->
+      <section class="perguntas" id="perguntas" aria-labelledby="perguntas-titulo">
+        <header class="perguntas__cabeca">
+          <p class="perguntas__rotulo-caixa"><span class="perguntas__rotulo">Perguntas frequentes</span></p>
+          <h2 class="perguntas__titulo" id="perguntas-titulo"><span><span>Antes de</span></span><span><span>fechar.</span></span></h2>
+          <p class="perguntas__apoio">Ficou alguma dúvida? Fala com a gente antes de pagar.</p>
+          <a class="botao botao--linha" href="#contato"><span class="botao__rolo" data-texto="Tirar dúvida"><span>Tirar dúvida</span></span></a>
+        </header>
+        <ol class="perguntas__lista">
+            <li class="pergunta">
+              <h3 class="pergunta__cabeca">
+                <button class="pergunta__botao" type="button" aria-expanded="false" aria-controls="resposta-01" id="pergunta-01">
+                  <span class="pergunta__num">01</span><span class="pergunta__texto">Minha conta fica segura?</span><span class="pergunta__mais" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="pergunta__resposta" id="resposta-01" role="region" aria-labelledby="pergunta-01" hidden><p>O acesso é passado por um canal privado e usado só para o seu pedido. O booster não mexe em itens, amigos nem configurações, e quando a entrega termina você troca a senha.</p></div>
+            </li>
+            <li class="pergunta">
+              <h3 class="pergunta__cabeca">
+                <button class="pergunta__botao" type="button" aria-expanded="false" aria-controls="resposta-02" id="pergunta-02">
+                  <span class="pergunta__num">02</span><span class="pergunta__texto">Posso tomar ban?</span><span class="pergunta__mais" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="pergunta__resposta" id="resposta-02" role="region" aria-labelledby="pergunta-02" hidden><p>Nenhum serviço consegue prometer risco zero, e a gente não vai prometer. O boost é feito jogando de verdade, partida a partida, sem programa ou trapaça, e é isso que mantém o risco baixo.</p></div>
+            </li>
+            <li class="pergunta">
+              <h3 class="pergunta__cabeca">
+                <button class="pergunta__botao" type="button" aria-expanded="false" aria-controls="resposta-03" id="pergunta-03">
+                  <span class="pergunta__num">03</span><span class="pergunta__texto">Quanto tempo demora?</span><span class="pergunta__mais" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="pergunta__resposta" id="resposta-03" role="region" aria-labelledby="pergunta-03" hidden><p>Depende do pedido: o recibo da calculadora já mostra uma estimativa de entrega. Arsenal completo e Camos de Maestria levam mais dias, pedidos pequenos saem em poucas horas.</p></div>
+            </li>
+            <li class="pergunta">
+              <h3 class="pergunta__cabeca">
+                <button class="pergunta__botao" type="button" aria-expanded="false" aria-controls="resposta-04" id="pergunta-04">
+                  <span class="pergunta__num">04</span><span class="pergunta__texto">Preciso ficar sem jogar enquanto isso?</span><span class="pergunta__mais" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="pergunta__resposta" id="resposta-04" role="region" aria-labelledby="pergunta-04" hidden><p>Durante as sessões do booster, sim: dois logins ao mesmo tempo derrubam a partida. Se quiser jogar num horário, é só avisar que a gente encaixa as sessões em volta.</p></div>
+            </li>
+            <li class="pergunta">
+              <h3 class="pergunta__cabeca">
+                <button class="pergunta__botao" type="button" aria-expanded="false" aria-controls="resposta-05" id="pergunta-05">
+                  <span class="pergunta__num">05</span><span class="pergunta__texto">Como eu acompanho o progresso?</span><span class="pergunta__mais" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="pergunta__resposta" id="resposta-05" role="region" aria-labelledby="pergunta-05" hidden><p>Você recebe atualizações a cada etapa: quantas armas já foram, qual camo está em andamento e quanto falta.</p></div>
+            </li>
+            <li class="pergunta">
+              <h3 class="pergunta__cabeca">
+                <button class="pergunta__botao" type="button" aria-expanded="false" aria-controls="resposta-06" id="pergunta-06">
+                  <span class="pergunta__num">06</span><span class="pergunta__texto">E se não entregar o que foi pedido?</span><span class="pergunta__mais" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="pergunta__resposta" id="resposta-06" role="region" aria-labelledby="pergunta-06" hidden><p>Se algo do pedido ficar faltando, a gente termina sem custo extra. Se não for possível terminar, você recebe de volta o valor da parte que ficou faltando.</p></div>
+            </li>
+            <li class="pergunta">
+              <h3 class="pergunta__cabeca">
+                <button class="pergunta__botao" type="button" aria-expanded="false" aria-controls="resposta-07" id="pergunta-07">
+                  <span class="pergunta__num">07</span><span class="pergunta__texto">Quais são as formas de pagamento?</span><span class="pergunta__mais" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="pergunta__resposta" id="resposta-07" role="region" aria-labelledby="pergunta-07" hidden><p>Pix ou cartão de crédito. O boost começa assim que o pagamento é confirmado.</p></div>
+            </li>
+        </ol>
       </section>
 
     </main>

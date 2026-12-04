@@ -5,7 +5,8 @@ import { criarMateriais, CAMOS } from './arma/camos.js';
 import { criarEstudio, distanciaCamera } from './arma/estudio.js';
 
 // Preloader: o contorno da arma se desenha conforme o download real avança;
-// quando chega, vira a arma 3D, que passa por todas as camos; a tela sobe
+// quando chega, a arma 3D ENCHE a silhueta como fumaça (uRevela no shader,
+// camos.js) e passa por todas as camos, com uma palavra de efeito na cor de cada uma; a tela sobe
 // como uma cortina e a hero entra por baixo. A arma NÃO sai: a da hero nasce
 // na mesma pose e camo, então ela parece ficar no lugar (heroArma.js).
 
@@ -13,17 +14,28 @@ import { criarEstudio, distanciaCamera } from './arma/estudio.js';
 // CONFIGS
 // ---------------------------------------------------------------------------
 export const PRELOADER = {
-  minimo: 1.4, // s: tempo mínimo do desenho do contorno (não pisca se estiver em cache)
+  minimo: 2.4, // s: tempo mínimo do desenho do contorno (não pisca se estiver em cache; e dá tempo de o resto do site carregar)
+  passoMax: 0.1, // s: no desenho, um quadro travado (carregando o site) não adianta mais que isso: o traço não pula
   maximo: 15, // s: se nada chegar até aqui, sai mesmo assim
   suavidade: 6, // o número e o traço correm atrás do progresso real (maior = mais rápido)
-  aparece: 0.7, // s: contorno vira a arma 3D
-  segura: 0.35, // s: parado em cada camo antes da próxima troca
+  enche: 1.7, // s: a fumaça enche a silhueta até virar a arma inteira
+  contornoSai: 0.55, // fração do enchimento em que o contorno começa a apagar
+  segura: 0.5, // s: parado em cada camo antes da próxima troca
   troca: 0.5, // s: varredura de uma camo para a outra
+  // frase de cada camo (mesma ordem de CAMOS): o resto em branco, só a palavra-chave
+  // entre *asteriscos* pinta na cor da camo. Cor '#...' = cor lisa; um nome = efeito
+  // do CSS (.preloader__nome .platina = prata metálico, .prisma = degradê da Divergência)
+  palavras: [
+    { texto: 'Pule o *grind*', cor: '#ffd100' },
+    { texto: 'Menos *tempo*', cor: 'platina' },
+    { texto: 'Mais *jogo*', cor: '#ff2b3f' },
+    { texto: 'Qualquer *camuflagem*', cor: 'prisma' },
+  ],
   giro: -0.38, // rad: quanto a arma gira enquanto passa as camos
   saida: 1.1, // s: cortina subindo
   heroEntra: 0.4, // fração da saída em que a hero começa a entrar
   fov: 30,
-  folga: 2.6, // tamanho da arma na tela (maior = menor)
+  folga: 3.3, // tamanho da arma na tela (maior = menor). Mudou? ajuste ARMA_HERO.escala para a hero não mudar
 };
 
 export function iniciarPreloader({ esperar, aoSair, reduzir }) {
@@ -54,6 +66,7 @@ export function iniciarPreloader({ esperar, aoSair, reduzir }) {
   const camera = new THREE.PerspectiveCamera(P.fov, 1, 0.1, 100);
   const materiais = criarMateriais();
   const U = materiais.uniforms;
+  U.uRevela.value = 0; // a arma começa vazia: só a silhueta
   const pivo = new THREE.Group();
   cena.add(pivo);
   let arma = null;
@@ -84,6 +97,7 @@ export function iniciarPreloader({ esperar, aoSair, reduzir }) {
   const pararDeOuvir = ouvirProgresso((p) => { real = p; });
   let mostrado = 0;
   let tempo = 0;
+  let desenho = 0; // s de desenho (passo limitado)
   let fase = 'desenho';
   let textoNumero = '';
 
@@ -93,13 +107,16 @@ export function iniciarPreloader({ esperar, aoSair, reduzir }) {
     U.uTempo.value = tempo;
 
     if (fase === 'desenho') {
-      const alvo = Math.min(real, tempo / P.minimo);
-      mostrado += (alvo - mostrado) * (1 - Math.exp(-dt * P.suavidade));
+      // relógio próprio do desenho: quadro travado não faz o traço pular
+      desenho += Math.min(dt, P.passoMax);
+      const alvo = Math.min(real, desenho / P.minimo);
+      mostrado += (alvo - mostrado) * (1 - Math.exp(-Math.min(dt, P.passoMax) * P.suavidade));
       if (alvo >= 1 && mostrado > 0.995) mostrado = 1;
       tracos.forEach((t, i) => {
         // cada traço começa um pouquinho depois do anterior
         const local = Math.min(1, Math.max(0, mostrado * 1.25 - (i / tracos.length) * 0.25));
-        t.style.strokeDashoffset = (1 - local).toFixed(4);
+        // (o 1º traço é a borda inteira: começa devagar e acelera, sem aparecer pela metade)
+        t.style.strokeDashoffset = (1 - (i ? local : gsap.parseEase('power1.inOut')(local))).toFixed(4);
       });
       const txt = String(Math.round(mostrado * 100)).padStart(3, '0');
       if (txt !== textoNumero) { numero.textContent = txt; textoNumero = txt; }
@@ -110,26 +127,34 @@ export function iniciarPreloader({ esperar, aoSair, reduzir }) {
     renderer.render(cena, camera);
   };
   gsap.ticker.add(laco);
+  if (import.meta.env.DEV) window.__preloader = { U, desenhar: () => renderer.render(cena, camera) }; // teste pelo console
 
   // --- arma aparece e passa por todas as camos
+  // palavra de efeito i, na cor da camo i
+  const palavra = (i) => {
+    const p = P.palavras[i % P.palavras.length];
+    const estilo = p.cor.startsWith('#') ? ` style="color:${p.cor}"` : ` class="${p.cor}"`;
+    nome.innerHTML = p.texto.replace(/\*(.+?)\*/g, `<b${estilo}>$1</b>`);
+  };
+
   function mostrarCamos() {
     pararDeOuvir();
-    nome.textContent = CAMOS[0].nome;
+    palavra(0);
     const tl = gsap.timeline({ onComplete: () => esperar.then(sair) });
-    tl.to(canvas, { opacity: 1, duration: P.aparece, ease: 'power2.out' }, 0)
-      .to(svg, { opacity: 0, duration: P.aparece, ease: 'power2.inOut' }, 0)
-      .fromTo(pivo.scale, { x: 0.95, y: 0.95, z: 0.95 }, { x: 1, y: 1, z: 1, duration: P.aparece * 1.6, ease: 'expo.out' }, 0)
-      .to(nome, { opacity: 1, duration: 0.4 }, P.aparece * 0.5);
-    let t = P.aparece + P.segura;
+    // a fumaça enche a silhueta; o contorno continua por cima e só apaga no fim
+    tl.to(U.uRevela, { value: 1, duration: P.enche, ease: 'sine.inOut' }, 0)
+      .to(svg, { opacity: 0, duration: P.enche * (1 - P.contornoSai), ease: 'power2.in' }, P.enche * P.contornoSai)
+      .fromTo(nome, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', immediateRender: false }, P.enche * 0.45);
+    let t = P.enche + P.segura;
     const voltas = CAMOS.length - 1;
-    tl.to(pivo.rotation, { y: P.giro, duration: voltas * (P.troca + P.segura) + P.segura, ease: 'sine.inOut' }, P.aparece * 0.5);
+    tl.to(pivo.rotation, { y: P.giro, duration: voltas * (P.troca + P.segura) + P.segura, ease: 'sine.inOut' }, P.enche * 0.7);
     for (let i = 1; i < CAMOS.length; i++) {
       tl.call(() => { U.uCamoB.value = i; }, null, t)
         .fromTo(U.uTransicao, { value: 0 }, { value: 1, duration: P.troca, ease: 'power2.inOut', immediateRender: false }, t)
         .call(() => { U.uCamoA.value = i; U.uTransicao.value = 0; }, null, t + P.troca)
-        .to(nome, { opacity: 0, y: -6, duration: P.troca * 0.4, ease: 'power2.in' }, t)
-        .call(() => { nome.textContent = CAMOS[i].nome; }, null, t + P.troca * 0.4)
-        .fromTo(nome, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: P.troca * 0.6, ease: 'power2.out', immediateRender: false }, t + P.troca * 0.4);
+        .to(nome, { opacity: 0, y: -8, duration: P.troca * 0.4, ease: 'power2.in' }, t)
+        .call(() => palavra(i), null, t + P.troca * 0.4)
+        .fromTo(nome, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: P.troca * 0.6, ease: 'power2.out', immediateRender: false }, t + P.troca * 0.4);
       t += P.troca + P.segura;
     }
   }

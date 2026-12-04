@@ -17,6 +17,12 @@ export const AMBIENTES = {
   4: { env: 0.55, chave: 1.5, contra: '#ff6a1f', contraForca: 3.4, baixo: 0.45, brilho: 0.35 }, // Mercurial
   5: { env: 0.6, chave: 1.6, contra: '#8a5cff', contraForca: 3.4, baixo: 0.55, brilho: 0.35 }, // Polyatomic
   6: { env: 0.12, chave: 0.3, contra: '#ff2a6a', contraForca: 1.8, baixo: 0.12, brilho: 0.95 }, // Orion
+  7: { env: 0.65, chave: 1.7, contra: '#b48cff', contraForca: 3.2, baixo: 0.6, brilho: 0.2 }, // Parallax
+  8: { env: 0.55, chave: 1.5, contra: '#ff7a2a', contraForca: 3.4, baixo: 0.5, brilho: 0.18 }, // Damascus Reforged (azul profundo: pouco brilho por cima)
+  10: { env: 0.4, chave: 1.2, contra: '#ff1a2a', contraForca: 3.4, baixo: 0.35, brilho: 0.3 }, // Chiral
+  11: { env: 0.3, chave: 1.5, contra: '#ffb21a', contraForca: 3.2, baixo: 0.5, brilho: 0.2 }, // Ripple Tide
+  12: { env: 0.55, chave: 1.3, contra: '#ff5a1a', contraForca: 3.2, baixo: 0.4, brilho: 0.3 }, // Helio (cromo: precisa de reflexo)
+  9: { env: 0.4, chave: 1.2, contra: '#2ad1c0', contraForca: 3.0, baixo: 0.55, brilho: 0.06 }, // Empyros (pouco brilho por cima: não lava os verdes)
   troca: 1.4, // s: tempo da luz mudar
 };
 
@@ -109,7 +115,21 @@ export function criarAmbientes(secao, { cena, canvas }) {
     x: Math.random(), y: Math.random(), r: Math.random() ** 3 * 1.6 + 0.3, f: Math.random() * 6.28, v: 0.4 + Math.random() * 1.6,
   }));
 
-  const camadas = { 4: mercurial, 5: poly, 6: orion };
+  // Parallax: faixas peroladas largas que correm e mudam de cor devagar
+  const parallax = camada('amb--parallax');
+  parallax.innerHTML = '<i></i><i></i>';
+  // Damascus: ondas de aço damasco escorrendo na diagonal (desfocadas, ao fundo)
+  const damasco = camada('amb--damasco');
+  damasco.innerHTML = '<i></i><i></i><i></i>';
+  // Empyros: pixels e quadradinhos ocos flutuando em profundidades diferentes
+  const empyros = camada('amb--empyros');
+  empyros.innerHTML = Array.from({ length: 26 }, () => {
+    const z = rnd(), tam = 8 + z * 34, oco = rnd() < 0.45;
+    const cor = oco ? '#d2b77c' : ['#0f6b66', '#1d9a86', '#0b3a48', '#2fbfae'][Math.floor(rnd() * 4)];
+    return `<i class="${oco ? 'oco' : ''}" style="--x:${(rnd() * 100).toFixed(1)}%;--y:${(rnd() * 100).toFixed(1)}%;--t:${tam.toFixed(0)}px;--d:${(10 + rnd() * 12).toFixed(1)}s;--a:${(-rnd() * 12).toFixed(1)}s;--b:${((1 - z) * 4).toFixed(1)}px;--o:${(0.25 + z * 0.6).toFixed(2)};--c:${cor}"></i>`;
+  }).join('');
+
+  const camadas = { 4: mercurial, 5: poly, 6: orion, 7: parallax, 8: damasco, 9: empyros };
   let atual = null;
   const desenho = { v: 0 }; // 0..1: constelação se desenhando
 

@@ -50,12 +50,13 @@ export function montarMestria(secao, { amostras, aoEscolher, aoMaestria }) {
           </span>
         </button>
       </li>
-    </ol>`;
+    </ol>
+    <p class="trilha__dica" aria-hidden="true">Clique para ver cada camo</p>`;
   secao.appendChild(trilha);
   const itens = [...trilha.querySelectorAll('.trilha__item[data-i]')];
   const itemMaestria = trilha.querySelector('.trilha__item--maestria');
   const progressoEl = trilha.querySelector('.trilha__progresso');
-  itens.forEach((b) => b.addEventListener('click', () => aoEscolher(Number(b.dataset.i))));
+  itens.forEach((b) => b.addEventListener('click', () => { trilha.classList.add('usada'); aoEscolher(Number(b.dataset.i)); }));
   itemMaestria.addEventListener('click', () => aoMaestria?.());
 
   // --- ficha

@@ -1,6 +1,21 @@
 import * as THREE from 'three';
 import { NOISE } from '../topo.js';
-import { GLSL_MAESTRIA } from './camosMaestria.js';
+import { GLSL_MAESTRIA, DAMASCO, EMPYROS } from './camosMaestria.js';
+
+// textura da Damascus: carregada uma vez e dividida por todos os materiais (vitrine, ícones)
+const esperas = []; // uma Promise por textura (os ícones esperam todas antes de fotografar)
+const carregarTextura = (url) => {
+  let pronta;
+  esperas.push(new Promise((r) => (pronta = r)));
+  const t = new THREE.TextureLoader().load(import.meta.env.BASE_URL + url, pronta, undefined, pronta);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+};
+const texturaDamasco = carregarTextura(DAMASCO.textura);
+const texturaEmpyros = carregarTextura(EMPYROS.textura);
+export const texturasProntas = Promise.all(esperas);
 
 // Camuflagens procedurais (nenhuma imagem), tiradas das referências do jogo.
 // Cada uma é uma função no shader que devolve cor, metal, rugosidade, brilho
@@ -62,6 +77,18 @@ export const TRINCA = {
   escurece: 0.88, // 0..1: quanto a camo escurece em volta enquanto racha (quase preta: a luz das rachaduras manda)
 };
 
+// Preenchimento de fumaça (preloader): a arma não "aparece", ela vai ENCHENDO
+// a silhueta. Manchas de fumaça nascem perto do meio, se espalham com borda
+// irregular e viva, e uma franja acesa marca a frente. uRevela: 0 = nada, 1 = inteira.
+export const FUMACA = {
+  escala: 0.75, // tamanho das manchas (maior = manchas menores)
+  vel: 0.35, // a fumaça se mexe enquanto enche
+  centro: 0.3, // 0..1: quanto o enchimento parte do meio da arma para as pontas (0 = só manchas)
+  franja: 0.16, // largura da borda acesa
+  brilho: 3.2, // força da borda acesa
+  fuligem: 0.55, // largura da faixa escurecida logo atrás da borda (parece fumaça assentando)
+};
+
 export const VARREDURA = {
   inicio: -5.7, // unidades: onde a linha começa (antes da boca do cano; a linha é inclinada, por isso sobra)
   fim: 5.8, // unidades: onde termina (depois da coronha)
@@ -96,7 +123,9 @@ const GLSL_PRETAS = PECAS_PRETAS.map((c) => {
 }).join('\n');
 
 const GLSL = /* glsl */ `
-uniform float uCamoA, uCamoB, uTransicao, uTempo, uVerMascara, uTrinca;
+uniform float uCamoA, uCamoB, uTransicao, uTempo, uVerMascara, uTrinca, uRevela;
+uniform sampler2D uDamasco; // textura da Damascus Reforged (triplanar)
+uniform sampler2D uEmpyros; // textura da Empyros (triplanar)
 uniform vec3 uCorVarredura; // cor da linha da varredura (amarela; vermelha no desbloqueio da Maestria)
 varying vec3 vCamoPos;
 varying vec3 vCamoNormal;
@@ -291,6 +320,15 @@ Camo camoPorId(float id, vec3 p, vec3 n) {
   return camoMaestria(id, p, n);
 }
 
+// campo da fumaça: valor menor = enche antes
+float campoFumaca(vec3 p) {
+  vec3 q = p * ${FUMACA.escala.toFixed(3)} + vec3(0.0, uTempo * ${FUMACA.vel.toFixed(3)}, uTempo * ${(FUMACA.vel * 0.6).toFixed(3)});
+  float n = snoise(q) * 0.55 + snoise(q * 2.3 + 7.1) * 0.3 + snoise(q * 5.1 + 3.7) * 0.15;
+  float meio = length((p.xy - vec2(0.0, 0.6)) * vec2(1.0 / 3.8, 1.0 / 2.2)); // centro no corpo (a caixa inclui o carregador)
+  return mix(n, meio * 2.0 - 1.0, ${FUMACA.centro.toFixed(3)});
+}
+float limiteFumaca() { return mix(-0.62, 0.95, uRevela); }
+
 Camo camoFinal(vec3 p, vec3 n) {
   Camo s = camoPorId(uCamoA, p, n);
   if (uTransicao > 0.0) {
@@ -336,6 +374,14 @@ Camo camoFinal(vec3 p, vec3 n) {
   s.inclina *= 1.0 - preta;
   s.brilho *= 1.0 - preta;
   if (uVerMascara > 0.5) s.brilho += vec3(1.0, 0.0, 1.0) * preta; // depuração: peças pretas em magenta
+  if (uRevela < 0.999) { // enchendo: franja acesa na frente, fuligem logo atrás
+    float atras = limiteFumaca() - campoFumaca(p); // > 0 = já cheio; perto de 0 = frente da fumaça
+    float franja = 1.0 - smoothstep(0.0, ${FUMACA.franja.toFixed(3)}, atras);
+    float fuligem = 1.0 - smoothstep(0.0, ${FUMACA.fuligem.toFixed(3)}, atras);
+    s.cor *= 1.0 - 0.75 * fuligem;
+    s.metal *= 1.0 - 0.7 * fuligem;
+    s.brilho = s.brilho * (1.0 - fuligem) + uCorVarredura * pow(franja, 2.0) * ${FUMACA.brilho.toFixed(2)};
+  }
   return s;
 }
 `;
@@ -348,13 +394,16 @@ export function criarMateriais() {
     uTempo: { value: 0 },
     uVerMascara: { value: 0 },
     uTrinca: { value: 0 }, // selo da Maestria: a camo racha e vaza luz
+    uRevela: { value: 1 }, // preenchimento de fumaça do preloader (1 = arma inteira)
+    uDamasco: { value: texturaDamasco },
+    uEmpyros: { value: texturaEmpyros },
     uCorVarredura: { value: new THREE.Vector3(1.0, 0.82, 0.0) }, // mesmo AMARELO do shader
   };
 
   // Physical: tem a camada de verniz (clearcoat), ligada/desligada por camo no shader
   const camo = new THREE.MeshPhysicalMaterial({
     color: 0xffffff, roughness: 0.6, metalness: 0.1, clearcoat: 1, clearcoatRoughness: VERNIZ.rugosidade,
-    iridescence: 1, iridescenceIOR: 1.85, iridescenceThicknessRange: DIVERGENCIA.pelicula,
+    iridescence: 1, iridescenceIOR: 1.85, iridescenceThicknessMinimum: DIVERGENCIA.pelicula[0], iridescenceThicknessMaximum: DIVERGENCIA.pelicula[1],
   });
   camo.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -363,7 +412,7 @@ export function criarMateriais() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCamoPos = position;\nvCamoNormal = normal;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nCamo camoAtual = camoFinal(vCamoPos, normalize(vCamoNormal));\ndiffuseColor.rgb = camoAtual.cor;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nif (uRevela < 0.999 && campoFumaca(vCamoPos) > limiteFumaca()) discard;\nCamo camoAtual = camoFinal(vCamoPos, normalize(vCamoNormal));\ndiffuseColor.rgb = camoAtual.cor;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = camoAtual.rugo;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = camoAtual.metal;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + camoAtual.inclina);')

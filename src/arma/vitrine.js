@@ -20,12 +20,15 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // ---------------------------------------------------------------------------
 
 const VITRINE = {
-  telasPorCamo: 0.8, // quanto de rolagem (em alturas de tela) cada camo segura a seção presa
-  trechosDivergencia: 2, // a Divergência segura mais rolagem: é onde fica a trava da Maestria
   tremor: 0.03, // rad: a arma treme enquanto a trava da Maestria carrega
   troca: 1.0, // s: duração da varredura de uma camo para outra
-  balanco: 0.42, // rad: quanto a arma balança para os lados com a rolagem (nunca fica de perfil fino)
-  balancoCiclos: 1.5, // quantas idas e voltas ao longo da rolagem toda
+  balanco: 0.42, // rad: quanto a arma vira para os lados ao trocar de camo (nunca fica de perfil fino)
+  balancoCiclos: 1.1, // idas e voltas do primeiro ao último ícone (cada camo para num ângulo diferente)
+  giro: 1.2, // s: a arma virando para o ângulo da camo escolhida
+  passagem: 0.25, // s: chegando da hero, espera isso antes de varrer da camo da hero para a da vitrine
+  encaixe: 0.3, // fração da tela: subindo de volta, parou com a vitrine até 30% para cima → encaixa nela
+  encaixeEspera: 0.18, // s sem rolar para considerar que parou
+  encaixeDur: 0.7, // s: a página deslizando até a vitrine
   giroInicial: -0.32, // rad: ângulo de partida (mostra o lado esquerdo, igual à referência)
   flutua: { altura: 0.12, vel: 1.1, balanco: 0.03 }, // unidades / ciclos por s / rad
   mouse: { y: 0.28, x: 0.16, suavidade: 4 }, // rad que o mouse inclina a arma
@@ -124,7 +127,9 @@ export function iniciarVitrine(secao, { topoHero, lenis } = {}) {
       },
     });
   };
+  let alvo = 0; // camo que a vitrine quer mostrar (a última pedida)
   const varrer = (id, dur = VITRINE.troca) => {
+    alvo = id;
     if (id === idArma) return;
     idArma = id;
     if (dur === 0 || reduzir) { // troca imediata (desbloqueio da Maestria, movimento reduzido)
@@ -150,7 +155,13 @@ export function iniciarVitrine(secao, { topoHero, lenis } = {}) {
     pintarTopo(i, reduzir ? 0 : VITRINE.topoTroca);
     mestria.mostrar(i);
     secao.classList.toggle('na-divergencia', i === CAMOS.length - 1); // o selo da Maestria aparece
+    // a arma vira para o ângulo desta camo e a linha da trilha anda até ela
+    gsap.to(estado, {
+      progresso: i / (CAMOS.length - 1), duration: reduzir ? 0 : VITRINE.giro, ease: EASE.move, overwrite: 'auto', // 'auto': só o progresso (true matava a entrada pela rolagem)
+      onUpdate: () => mestria.progresso((estado.progresso * (CAMOS.length - 1)) / CAMOS.length),
+    });
   };
+  const estado = { progresso: 0, entrada: 0 }; // progresso: 0..1 do primeiro ao último ícone da trilha
 
   // troca do nome letra a letra: as antigas sobem e se desfazem (desfocando),
   // as novas sobem de baixo e assentam. Interromper no meio não quebra nada.
@@ -185,24 +196,17 @@ export function iniciarVitrine(secao, { topoHero, lenis } = {}) {
   }
   mostrarNome(0);
 
-  // trilha de mestria + ficha do desafio (ícones gerados pelo próprio shader)
-  let rolagem = null;
+  // trilha de mestria + ficha do desafio (ícones gerados pelo próprio shader).
+  // A camo troca pelo clique na trilha (não pela rolagem): quem quer ir direto
+  // para os preços passa reto pela seção.
   const N = CAMOS.length;
-  const trechos = N - 1 + VITRINE.trechosDivergencia; // a Divergência ocupa mais de um trecho
-  const irPara = (i) => {
-    if (!rolagem) return;
-    const meio = i < N - 1 ? i + 0.5 : N - 1 + VITRINE.trechosDivergencia / 2;
-    const alvo = rolagem.start + (rolagem.end - rolagem.start) * (meio / trechos);
-    if (lenis) lenis.scrollTo(alvo, { duration: 1.2 });
-    else scrollTo({ top: alvo, behavior: 'smooth' });
-  };
   const mestria = montarMestria(secao, {
     amostras: gerarAmostras(),
-    aoEscolher: irPara,
-    aoMaestria: () => { // cadeado da trilha: leva até a Divergência e chama a atenção para a trava
+    aoEscolher: trocarPara,
+    aoMaestria: () => { // cadeado da trilha: vai para a Divergência e chama a atenção para a trava
       const longe = atual !== N - 1;
-      if (longe) irPara(N - 1);
-      gsap.delayedCall(longe ? 1.1 : 0, () => maestria.chamar());
+      if (longe) trocarPara(N - 1);
+      gsap.delayedCall(longe ? 0.7 : 0, () => maestria.chamar());
     },
   });
   mestria.mostrar(0);
@@ -217,32 +221,40 @@ export function iniciarVitrine(secao, { topoHero, lenis } = {}) {
   });
 
 
-  // --- rolagem: prende a seção e cada trecho mostra uma camo
-  const estado = { progresso: 0, entrada: 0 };
-  rolagem = ScrollTrigger.create({
-    trigger: secao,
-    start: 'top top',
-    end: () => `+=${innerHeight * VITRINE.telasPorCamo * trechos}`,
-    pin: true,
-    scrub: true,
-    onUpdate: (st) => {
-      estado.progresso = st.progress;
-      // linha da trilha: chega até a Divergência; o trecho até o cadeado fica vazio
-      const t = st.progress * trechos;
-      mestria.progresso(Math.min(N - 1, Math.max(0, t - 0.5)) / N);
-      const i = Math.min(N - 1, Math.floor(t));
-      if (maestria.ativa()) {
-        if (i < N - 1) maestria.sair({ rapido: true }); // rolou de volta: sai da Maestria
-        else return;
-      }
-      trocarPara(i);
-    },
-  });
   // chegando na seção: a arma sobe e gira para a posição
   gsap.fromTo(estado, { entrada: 0 }, {
     entrada: 1, ease: 'none',
     scrollTrigger: { trigger: secao, start: 'top bottom', end: 'top top', scrub: true },
   });
+
+  // --- emenda de baixo: saindo para os preços, o fundo some até o preto (CSS .vitrine::after)
+  ScrollTrigger.create({
+    trigger: secao, start: 'bottom bottom', end: 'bottom top',
+    onUpdate: (st) => secao.style.setProperty('--emenda-baixo', `${(innerHeight * VITRINE.emenda * Math.min(1, st.progress * 2.5)).toFixed(1)}px`),
+    onLeaveBack: () => secao.style.setProperty('--emenda-baixo', '0px'),
+  });
+
+  // --- encaixe: a seção não prende mais. Entre a hero e a vitrine a arma está no
+  // meio do giro da transição, então a rolagem que para ali termina o caminho na
+  // direção em que ia: descendo encaixa na vitrine, subindo volta para a hero.
+  // Passando da vitrine para baixo (preços) não encaixa; subindo de volta, até
+  // 30% de tela, encaixa nela de novo.
+  if (lenis) {
+    let parou, sentido = 1, ultimo = lenis.scroll;
+    const deslizar = (alvo) => lenis.scrollTo(alvo, { duration: reduzir ? 0 : VITRINE.encaixeDur, easing: (t) => 1 - Math.pow(1 - t, 3) });
+    lenis.on('scroll', (l) => {
+      if (l.scroll !== ultimo) sentido = l.scroll > ultimo ? 1 : -1; // 1 descendo, -1 subindo (o último antes de parar)
+      ultimo = l.scroll;
+      clearTimeout(parou);
+      parou = setTimeout(() => {
+        if (lenis.isStopped) return;
+        const topo = secao.getBoundingClientRect().top;
+        if (Math.abs(topo) <= 1) return;
+        if (topo > 0 && topo < innerHeight) deslizar(sentido > 0 ? secao : 0); // no meio da transição
+        else if (topo < 0 && sentido < 0 && topo > -innerHeight * VITRINE.encaixe) deslizar(secao); // voltando para a vitrine
+      }, VITRINE.encaixeEspera * 1000);
+    });
+  }
 
   // --- interação: mouse inclina, arrastar gira (com inércia), depois volta
   const mouse = { x: 0, y: 0 };
@@ -305,7 +317,7 @@ export function iniciarVitrine(secao, { topoHero, lenis } = {}) {
     const F = VITRINE.flutua;
     const ent = estado.entrada;
     const t = reduzir ? 0 : tempo;
-    // balanço: no arsenal segue a rolagem; na Maestria a arma vira devagar sozinha
+    // balanço: no arsenal cada camo tem seu ângulo; na Maestria a arma vira devagar sozinha
     const balRolagem = Math.sin(estado.progresso * Math.PI * 2 * VITRINE.balancoCiclos) * VITRINE.balanco;
     const balTempo = Math.sin(t * Math.PI * 2 * MAESTRIA.balancoVel) * MAESTRIA.balanco;
     // segurando a trava: a arma treme cada vez mais
@@ -348,5 +360,18 @@ export function iniciarVitrine(secao, { topoHero, lenis } = {}) {
     ambientes.quadro(tempo + debug.adiantar); // brilho e céu, no mesmo quadro da arma
   });
 
-  return { cena, camera, pivo, materiais, trocarPara, debug, carregado, topo, maestria, modo };
+  // passagem com a arma da hero (as duas trocam de lugar no fim da rolagem da hero)
+  /** descendo: começa com a camo que estava na hero e varre para a da vitrine */
+  const receber = (id, t) => {
+    tempo = t - debug.adiantar;
+    troca?.kill(); fila = null;
+    U.uCamoA.value = U.uCamoB.value = id; U.uTransicao.value = 0;
+    U.uTempo.value = t;
+    idArma = id;
+    const destino = alvo;
+    if (destino !== id) gsap.delayedCall(reduzir ? 0 : VITRINE.passagem, () => varrer(alvo)); // lê o alvo na hora: um clique no meio do caminho vale
+  };
+  /** subindo: a camo que está aparecendo (a hero assume) */
+  const entregar = () => ({ id: U.uTransicao.value > 0.5 ? U.uCamoB.value : U.uCamoA.value, tempo: U.uTempo.value });
+  return { cena, camera, pivo, materiais, trocarPara, receber, entregar, debug, carregado, topo, maestria, modo };
 }

@@ -10,6 +10,7 @@ export const ESTUDIO = {
   luzChave: 2.2, // luz branca principal (de cima, à esquerda)
   luzContra: 3.0, // recorte amarelo por trás
   luzBaixo: 0.6, // preenchimento azulado por baixo
+  densidade: 1.5, // limite de pixels por ponto da tela (devicePixelRatio)
 };
 
 // "Estúdio" que a arma reflete: a sala padrão + faixas de luz fortes (softboxes).
@@ -35,7 +36,8 @@ function criarAmbiente() {
 /** Renderizador + cena com reflexos e luzes prontos. */
 export function criarEstudio(canvas, { reflexo = ESTUDIO.reflexo } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  // armas em tela cheia com shader pesado: até 1,5x de densidade (em tela retina, 2x custava ~78% a mais de pixels)
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ESTUDIO.densidade));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = ESTUDIO.exposicao;
   renderer.outputColorSpace = THREE.SRGBColorSpace;

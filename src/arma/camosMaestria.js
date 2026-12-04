@@ -1,5 +1,5 @@
 // Camos de Maestria: liberadas só depois da Divergência, 3 por modo
-// (Multiplayer, Warzone, DMZ). Por enquanto só as do Multiplayer.
+// (Multiplayer, Warzone, DMZ).
 // Mesma ideia das camos de camos.js: tudo procedural no shader, sem imagem.
 // Os ids continuam a contagem de CAMOS (0..3), para o mesmo material
 // desenhar qualquer camo e fazer a varredura entre elas.
@@ -13,7 +13,22 @@ export const MODOS = [
     hangul: '서울',
     camos: [4, 5, 6],
   },
-  // warzone e dmz entram depois, com as referências
+  {
+    id: 'wz',
+    nome: 'Warzone',
+    local: 'Busan', // porto: battle royale entre contêineres
+    coords: '35°10′N 129°04′E',
+    hangul: '부산',
+    camos: [7, 8, 9],
+  },
+  {
+    id: 'dmz',
+    nome: 'DMZ',
+    local: 'Panmunjom', // a zona desmilitarizada de verdade, na fronteira das Coreias
+    coords: '37°57′N 126°40′E',
+    hangul: '판문점',
+    camos: [10, 11, 12],
+  },
 ];
 
 // ⚠ PROVISÓRIO: o requisito da Mercurial Drift é o publicado nos guias (nov/2026);
@@ -38,6 +53,45 @@ export const CAMOS_MAESTRIA = [
     id: 6, nome: 'Orion Reforged', modo: 'mp', nivel: 3,
     fundo: { centro: '#3a0a26', borda: '#040206' }, // céu noturno: escuro para a arma ser a luz
     desafio: 'Exige a Polyatomic Reforged. O último desafio de Maestria do Multiplayer.',
+    quantidade: null, unidade: '',
+  },
+  // ⚠ PROVISÓRIO (Warzone): só o requisito da Empyros apareceu nos guias (75 Top 5).
+  {
+    id: 7, nome: 'Parallax', modo: 'wz', nivel: 1,
+    fundo: { centro: '#7d5bd6', borda: '#120c26' },
+    desafio: 'Exige a Divergência. Primeiro desafio de Maestria do Warzone.',
+    quantidade: null, unidade: '',
+  },
+  {
+    id: 8, nome: 'Damascus Reforged', modo: 'wz', nivel: 2,
+    fundo: { centro: '#2b3ed6', borda: '#0a0a26' },
+    desafio: 'Exige a Parallax. Segundo desafio de Maestria do Warzone.',
+    quantidade: null, unidade: '',
+  },
+  {
+    id: 9, nome: 'Empyros', modo: 'wz', nivel: 3,
+    fundo: { centro: '#14786c', borda: '#03161a' },
+    desafio: 'Exige a Damascus Reforged. Termine no Top 5 do Warzone 75 vezes.',
+    quantidade: 75, unidade: 'partidas no Top 5',
+  },
+  // ⚠ PROVISÓRIO (DMZ): requisitos ainda não confirmados; 11 e 12 com nome e visual
+  //   provisórios (feitos pelo ícone), até chegarem as referências.
+  {
+    id: 10, nome: 'Chiral', modo: 'dmz', nivel: 1,
+    fundo: { centro: '#7a0810', borda: '#100204' },
+    desafio: 'Exige a Divergência. Primeiro desafio de Maestria da DMZ.',
+    quantidade: null, unidade: '',
+  },
+  {
+    id: 11, nome: 'Ripple Tide', modo: 'dmz', nivel: 2,
+    fundo: { centro: '#a8660a', borda: '#120a02' },
+    desafio: 'Exige a Chiral. Segundo desafio de Maestria da DMZ.',
+    quantidade: null, unidade: '',
+  },
+  {
+    id: 12, nome: 'Helio', modo: 'dmz', nivel: 3,
+    fundo: { centro: '#c41a0c', borda: '#160302' },
+    desafio: 'Exige a Ripple Tide. O último desafio de Maestria da DMZ.',
     quantidade: null, unidade: '',
   },
 ];
@@ -104,15 +158,135 @@ export const ORION = {
   rugosidade: 0.06,
 };
 
+// Parallax (animada): pintura camaleão metálica bem saturada. A arma inteira
+// fica de uma cor forte que muda com o tempo (violeta -> azul -> verde-água ->
+// verde -> dourado -> magenta), num degradê ao longo da arma, e vira com o
+// ângulo da face. Só a cor, sem marcas por cima.
+// Referência: short da camo em jogo (nov/2026).
+export const PARALLAX = {
+  vel: 0.07, // quão rápido a arma passa de uma cor para a outra (ciclos por s)
+  faixa: 0.045, // degradê ao longo da arma (maior = mais cores ao mesmo tempo)
+  angulo: 0.35, // quanto a cor vira com o ângulo da face (efeito camaleão)
+  metal: 0.8,
+  rugosidade: 0.24,
+};
+
+// Damascus Reforged: imagem de referência (public/textures/damascus-reforged.webp)
+// projetada em triplanar no corpo, com metal anodizado e relevo pela luminância.
+export const DAMASCO = {
+  textura: "textures/damascus-reforged.webp", // em public/; aplicada por projeção triplanar (não estica)
+  escala: 0.35, // repetições da imagem por unidade da arma (maior = ondas menores)
+  vel: 0.05, // repetições por segundo que a imagem desliza (fluxo do metal líquido)
+  ondula: 0.06, // quanto a imagem se deforma, como metal derretido (fração de uma repetição)
+  ondulaVel: 0.12, // velocidade da deformação
+  nitidez: 4.0, // quão rápido a projeção troca de lado conforme a normal (maior = emenda mais curta)
+  realce: 1.25, // multiplica a cor da imagem (ela é escura nos azuis e roxos)
+  relevo: 0.015, // bumpScale: relevo tirado da luminância da imagem
+  metal: 0.72,
+  rugosidade: [0.18, 0.42], // claro -> escuro da imagem (partes claras mais polidas)
+  emissivo: 0.15, // brilho próprio com a própria textura
+};
+
+// Empyros: imagem de referência (public/textures/empyros.webp) projetada em
+// triplanar no corpo, como a Damascus: mosaico digital verde/azul-petróleo com
+// ladrilhos bege em faixas diagonais. Desliza devagar na diagonal e ondula.
+// Reatividade: a camo alterna devagar entre a fase verde (a imagem) e a fase
+// azul (a do vídeo do jogo); o bege quase não muda.
+export const EMPYROS = {
+  textura: "textures/empyros.webp", // em public/; aplicada por projeção triplanar (não estica)
+  escala: 0.3, // repetições da imagem por unidade da arma (maior = ladrilhos menores)
+  vel: 0.03, // repetições por segundo que a imagem desliza na diagonal
+  ondula: 0.03, // quanto a imagem se deforma (fração de uma repetição)
+  ondulaVel: 0.12, // velocidade da deformação
+  nitidez: 4.0, // quão rápido a projeção troca de lado conforme a normal
+  realce: 1.0, // multiplica a cor da imagem
+  azul: 0.85, // 0..1: quanto a fase azul puxa o verde para azul (0 = sempre verde)
+  ciclo: 16.0, // s: uma volta verde -> azul -> verde
+  relevo: 0.012, // bumpScale: relevo tirado da luminância (ladrilhos em alto-relevo)
+  metal: 0.45,
+  rugosidade: [0.3, 0.5], // claro -> escuro da imagem
+  emissivo: 0.1, // brilho próprio com a própria textura
+};
+
+// Chiral (DMZ), procedural, pelo vídeo do jogo: base vermelho carmim envernizada,
+// nuvens de vermelho vivo com miolo mais claro, manchas preto-vinho e um granulado
+// discreto por cima. Reatividade: o desenho sobe o tempo inteiro e as nuvens
+// vivas pulsam de leve a própria luz, cada uma no seu tempo.
+export const CHIRAL = {
+  // --- desenho
+  nuvens: 1.4, // tamanho das nuvens vermelhas (maior = nuvens menores)
+  manchas: 0.75, // 0..1: quão pretas ficam as manchas escuras (1 = preto total)
+  tamanhoManchas: 2.2, // tamanho das manchas em relação às nuvens (maior = manchas menores)
+  grao: 25.0, // granulado por unidade da arma (maior = mais fino)
+  graoForca: 0.3, // quanto o granulado aparece
+  sobe: 0.1, // unidades por segundo que o desenho sobe
+  // --- pulso (as nuvens respiram a própria luz, sem onda atravessando)
+  pulso: 1.2, // rad/s: rapidez do pulso
+  tamanhoPulso: 0.7, // tamanho das regiões que pulsam juntas (maior = regiões menores)
+  pulsoForca: 1.6, // quanto a luz das nuvens sobe no pulso
+  brilho: 0.25, // luz própria das nuvens vivas (fixa)
+  // --- acabamento
+  metal: 0.4,
+  rugosidade: [0.16, 0.38], // vermelho -> manchas escuras
+};
+// Ripple Tide (DMZ), do vídeo do jogo: preto envernizado com fitas de ouro líquido
+// (bordas em línguas, como chama ou tinta escorrendo), âmbar nas bordas, dourado
+// no miolo e veios claros por dentro. Reatividade: o ouro escorre devagar e
+// ondulações de brilho correm por dentro das fitas.
+// Tudo em ruído 3D na posição da arma (sem projeção por plano): sem emenda nas quinas.
+export const RIPPLE = {
+  escala: 0.55, // tamanho das fitas (maior = fitas menores)
+  torcao: 2.4, // quanto o ouro se dobra em línguas
+  esticar: 0.45, // encurta o desenho no comprimento da arma (menor = fitas mais compridas)
+  fiapos: 0.07, // quanto a borda do ouro se desfia em fiapos finos
+  cobertura: -0.12, // -0.3..0.3: quanto da arma o ouro cobre (maior = mais ouro)
+  borda: 0.06, // largura da passagem preto -> ouro
+  veios: 9.0, // densidade dos veios claros dentro do ouro
+  vel: 0.06, // velocidade com que o ouro escorre e se dobra
+  // --- ondulação (a reatividade)
+  ondaVel: 2.2, // rad/s: rapidez das ondulações de brilho
+  ondaDensidade: 14.0, // quantas ondulações cabem numa fita
+  ondaCurta: 6.0, // quanto mais alto, mais fina a ondulação
+  ondaForca: 1.2, // luz própria da ondulação
+  emissivo: 0.12, // luz própria fixa do ouro
+  metal: [0.05, 1.0], // preto -> ouro
+  rugosidade: [0.22, 0.2], // preto -> ouro
+};
+// Helio (DMZ), do vídeo do jogo: metal vermelho-alaranjado espelhado (cromo candy),
+// amassado em células (veios mais escuros entre elas, como papel-alumínio), com
+// manchas de laranja quente quase branco. Reatividade: o metal escorre devagar,
+// as manchas quentes andam por cima, e de tempos em tempos um reflexo de luz
+// (o feixe do ícone) atravessa a arma na diagonal.
+// Tudo em ruído 3D na posição da arma (sem projeção por plano): sem emenda nas quinas.
+export const HELIO = {
+  celulas: 1.6, // tamanho das células do metal amassado (maior = células menores)
+  veios: 0.85, // 0..1: quanto os veios escuros entre as células aparecem
+  quentes: 0.9, // tamanho das manchas de laranja quente (maior = menores)
+  cobertura: -0.12, // -0.3..0.3: quanto da arma as manchas quentes cobrem
+  vel: 0.05, // velocidade com que o metal escorre
+  // --- reflexo (a reatividade)
+  feixeIntervalo: 6.0, // s entre um reflexo e outro
+  feixeLargura: 0.35, // largura do reflexo (unidades da arma)
+  feixeAngulo: 0.6, // inclinação do reflexo (sobe para a frente)
+  feixeForca: 1.4, // luz própria do reflexo
+  emissivo: 0.1, // luz própria das manchas quentes
+  metal: 0.9,
+  rugosidade: [0.12, 0.3], // célula -> veio
+};
+
 // verniz e película iridescente de cada camo de maestria, 0..1 (índice = id - 4)
-export const VERNIZ_MAESTRIA = [0.65, 0.5, 1.0];
-export const IRIS_MAESTRIA = [0.0, 0.4, 0.0];
+export const VERNIZ_MAESTRIA = [0.65, 0.5, 1.0, 0.7, 0.9, 0.3, 0.5, 0.6, 0.9];
+export const IRIS_MAESTRIA = [0.0, 0.4, 0.0, 0.1, 0.15, 0.0, 0.0, 0.0, 0.0];
 
 const f = (v) => Number(v).toFixed(4);
 
 // GLSL das camos de maestria. Usa o que camos.js já define antes (Camo, lin,
 // hash2, hue, plano, snoise, uTempo, ZERO).
 export const GLSL_MAESTRIA = /* glsl */ `
+// sRGB -> linear exato (igual ao Color.convertSRGBToLinear do Three.js)
+vec3 srgbParaLinear(vec3 c) {
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
 float hash3(vec3 c) { return fract(sin(dot(c, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float fbm3(vec3 q) {
   float s = 0.0, a = 0.5;
@@ -276,19 +450,217 @@ Camo camoOrion(vec3 p, vec3 n) {
   return Camo(c, ${f(ORION.metal)}, ${f(ORION.rugosidade)}, brilho, ZERO);
 }
 
+// --- PARALLAX (animada)
+vec3 paletaParallax(float h) {
+  vec3 c0 = lin(vec3(0.5, 0.12, 0.95)), c1 = lin(vec3(0.14, 0.28, 1.0)), c2 = lin(vec3(0.04, 0.72, 0.66));
+  vec3 c3 = lin(vec3(0.3, 0.88, 0.14)), c4 = lin(vec3(0.98, 0.76, 0.1)), c5 = lin(vec3(0.8, 0.14, 0.82));
+  float s = fract(h) * 6.0, k = smoothstep(0.0, 1.0, fract(s));
+  if (s < 1.0) return mix(c0, c1, k);
+  if (s < 2.0) return mix(c1, c2, k);
+  if (s < 3.0) return mix(c2, c3, k);
+  if (s < 4.0) return mix(c3, c4, k);
+  if (s < 5.0) return mix(c4, c5, k);
+  return mix(c5, c0, k);
+}
+Camo camoParallax(vec3 p, vec3 n) {
+  float t = uTempo * ${f(PARALLAX.vel)};
+  // perolado: a cor corre pela arma e muda com o ângulo da face
+  float h = (p.x - p.y * 1.3) * ${f(PARALLAX.faixa)} + dot(n, vec3(0.35, 0.65, 0.55)) * ${f(PARALLAX.angulo)} + t;
+  vec3 c = paletaParallax(h);
+  return Camo(c, ${f(PARALLAX.metal)}, ${f(PARALLAX.rugosidade)}, ZERO, ZERO);
+}
+
+// --- DAMASCUS REFORGED (textura triplanar)
+vec3 triplanar(sampler2D tex, vec3 q, vec3 n, float nitidez) {
+  vec3 w = pow(abs(n), vec3(nitidez));
+  w /= (w.x + w.y + w.z);
+  return texture2D(tex, q.zy).rgb * w.x + texture2D(tex, q.xz).rgb * w.y + texture2D(tex, q.xy).rgb * w.z;
+}
+// relevo pela altura h (mesma conta do bumpMap do three, em espaço de visão)
+vec3 relevoBump(float h) {
+  vec3 sp = -vViewPosition;
+  vec3 sx = dFdx(sp), sy = dFdy(sp);
+  vec3 vn = normalize(cross(sx, sy));
+  vec3 r1 = cross(sy, vn), r2 = cross(vn, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  return -grad / max(abs(det), 1e-8);
+}
+vec3 triplanarDamasco(vec3 p, vec3 n) {
+  vec3 w = pow(abs(n), vec3(${f(DAMASCO.nitidez)}));
+  w /= (w.x + w.y + w.z);
+  float t = uTempo;
+  vec3 q = p * ${f(DAMASCO.escala)};
+  // deforma devagar (ondas que respiram) e desliza na diagonal das ondas da imagem
+  vec3 dq = vec3(snoise(p * 0.45 + vec3(0.0, 0.0, t * ${f(DAMASCO.ondulaVel)})),
+                 snoise(p * 0.45 + vec3(4.1, 2.3, t * ${f(DAMASCO.ondulaVel)})),
+                 snoise(p * 0.45 + vec3(8.7, 5.9, t * ${f(DAMASCO.ondulaVel)})));
+  q += dq * ${f(DAMASCO.ondula)} + vec3(1.0, -1.0, 1.0) * t * ${f(DAMASCO.vel)};
+  return texture2D(uDamasco, q.zy).rgb * w.x + texture2D(uDamasco, q.xz).rgb * w.y + texture2D(uDamasco, q.xy).rgb * w.z;
+}
+Camo camoDamasco(vec3 p, vec3 n) {
+  vec3 tex = triplanarDamasco(p, n); // já linear (textura em SRGBColorSpace)
+  float lum = dot(tex, vec3(0.2126, 0.7152, 0.0722));
+  vec3 c = tex * ${f(DAMASCO.realce)};
+  float rugo = mix(${f(DAMASCO.rugosidade[1])}, ${f(DAMASCO.rugosidade[0])}, clamp(lum * 2.0, 0.0, 1.0));
+  // relevo pela luminância (mesma conta do bumpMap do three, em espaço de visão)
+  vec3 sp = -vViewPosition;
+  vec3 sx = dFdx(sp), sy = dFdy(sp);
+  vec3 vn = normalize(cross(sx, sy));
+  float h = sqrt(lum) * ${f(DAMASCO.relevo)};
+  vec3 r1 = cross(sy, vn), r2 = cross(vn, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  vec3 inclina = -grad / max(abs(det), 1e-8);
+  return Camo(c, ${f(DAMASCO.metal)}, rugo, tex * ${f(DAMASCO.emissivo)}, inclina);
+}
+
+// --- EMPYROS (textura triplanar, igual à Damascus, com fase verde <-> azul)
+Camo camoEmpyros(vec3 p, vec3 n) {
+  vec3 w = pow(abs(n), vec3(${f(EMPYROS.nitidez)}));
+  w /= (w.x + w.y + w.z);
+  float t = uTempo;
+  vec3 q = p * ${f(EMPYROS.escala)};
+  vec3 dq = vec3(snoise(p * 0.45 + vec3(0.0, 0.0, t * ${f(EMPYROS.ondulaVel)})),
+                 snoise(p * 0.45 + vec3(4.1, 2.3, t * ${f(EMPYROS.ondulaVel)})),
+                 snoise(p * 0.45 + vec3(8.7, 5.9, t * ${f(EMPYROS.ondulaVel)})));
+  q += dq * ${f(EMPYROS.ondula)} + vec3(1.0, -1.0, 1.0) * t * ${f(EMPYROS.vel)};
+  vec3 tex = texture2D(uEmpyros, q.zy).rgb * w.x + texture2D(uEmpyros, q.xz).rgb * w.y + texture2D(uEmpyros, q.xy).rgb * w.z; // já linear
+  // fase azul: troca parte do verde pelo azul, só onde o verde domina (o bege fica)
+  float fase = (0.5 - 0.5 * cos(t * 6.2832 / ${f(EMPYROS.ciclo)})) * ${f(EMPYROS.azul)};
+  float verdeDomina = smoothstep(0.0, 0.08, tex.g - tex.r);
+  vec3 azulado = vec3(tex.r * 0.6, mix(tex.g, tex.b, 0.6), max(tex.b, tex.g * 1.25));
+  tex = mix(tex, azulado, fase * verdeDomina);
+  float lum = dot(tex, vec3(0.2126, 0.7152, 0.0722));
+  vec3 c = tex * ${f(EMPYROS.realce)};
+  float rugo = mix(${f(EMPYROS.rugosidade[1])}, ${f(EMPYROS.rugosidade[0])}, clamp(lum * 3.0, 0.0, 1.0));
+  vec3 inclina = relevoBump(sqrt(lum) * ${f(EMPYROS.relevo)});
+  return Camo(c, ${f(EMPYROS.metal)}, rugo, tex * ${f(EMPYROS.emissivo)}, inclina);
+}
+
+// --- CHIRAL (DMZ): carmim com nuvens e manchas, subindo, nuvens pulsando de leve.
+// Tudo em ruído 3D na posição da arma (sem projeção por plano): não há emenda nas quinas.
+Camo camoChiral(vec3 p, vec3 n) {
+  vec3 q = p - vec3(0.0, uTempo * ${f(CHIRAL.sobe)}, 0.0); // o desenho todo sobe
+  float nuv = fbm3(q * ${f(CHIRAL.nuvens)});
+  float mancha = fbm3(q * ${f(CHIRAL.nuvens)} * ${f(CHIRAL.tamanhoManchas)} + vec3(4.0)) + snoise(q * 7.0 + vec3(2.0)) * 0.12 + snoise(q * 16.0 + vec3(6.0)) * 0.06;
+  vec3 escuro = lin(vec3(0.015, 0.0, 0.004)); // preto (só um fio de vinho)
+  vec3 carmim = lin(vec3(0.42, 0.02, 0.04));
+  vec3 vivoC = lin(vec3(0.95, 0.06, 0.07));
+  vec3 claro = lin(vec3(1.0, 0.3, 0.28));
+  vec3 cor = mix(carmim, vivoC, smoothstep(-0.25, 0.55, nuv) * 0.75); // passagem larga: menos manchado
+  cor = mix(cor, claro, smoothstep(0.4, 0.65, nuv) * 0.25);
+  float preto = smoothstep(0.04, 0.3, mancha) * (1.0 - 0.7 * smoothstep(0.2, 0.45, nuv)) * ${f(CHIRAL.manchas)};
+  cor = mix(cor, escuro, preto);
+  // granulado: ruído 3D fino (sem trama em linhas); some quando fica menor que um pixel
+  vec3 gq = q * ${f(CHIRAL.grao)};
+  float grao = snoise(gq) * 0.5 + 0.5;
+  grao = mix(grao, 0.5, smoothstep(0.5, 1.2, length(fwidth(gq))));
+  cor *= 1.0 - ${f(CHIRAL.graoForca)} + ${f(CHIRAL.graoForca)} * 2.0 * grao;
+  // pulso suave: só as nuvens vivas respiram a própria luz, cada uma no seu tempo
+  // (sem faixa/onda atravessando a arma)
+  float fase = snoise(q * ${f(CHIRAL.tamanhoPulso)} + vec3(1.7)) * 6.0;
+  float pulsa = 0.5 + 0.5 * sin(uTempo * ${f(CHIRAL.pulso)} + fase);
+  float rugo = mix(${f(CHIRAL.rugosidade[0])}, ${f(CHIRAL.rugosidade[1])}, preto);
+  float nuvViva = smoothstep(0.1, 0.5, nuv) * (1.0 - preto);
+  vec3 brilho = vivoC * nuvViva * (${f(CHIRAL.brilho)} + pulsa * ${f(CHIRAL.pulsoForca)} * 0.25);
+  return Camo(cor, ${f(CHIRAL.metal)}, rugo, brilho, ZERO);
+}
+// --- RIPPLE TIDE (DMZ): fitas de ouro líquido sobre preto
+Camo camoRipple(vec3 p, vec3 n) {
+  float t = uTempo * ${f(RIPPLE.vel)};
+  vec3 q = p * vec3(${f(RIPPLE.esticar)}, 1.0, 1.0) * ${f(RIPPLE.escala)};
+  // dobra o espaço (domain warping): as fitas viram línguas que escorrem
+  vec3 w = vec3(fbm3(q + vec3(0.0, 0.0, t)), fbm3(q + vec3(5.2, 1.3, t)), fbm3(q + vec3(2.1, 7.7, t)));
+  float v = fbm3(q * 0.9 + w * ${f(RIPPLE.torcao)} + vec3(t * 0.6, -t * 0.3, 0.0));
+  v += snoise(q * 7.0 + w * 2.0) * ${f(RIPPLE.fiapos)}; // borda desfiada, como chama
+  float lim = 0.0 - ${f(RIPPLE.cobertura)};
+  float aa = fwidth(v) + ${f(RIPPLE.borda)};
+  float ouro = smoothstep(lim - aa * 0.5, lim + aa, v);
+  float miolo = smoothstep(lim + 0.04, lim + 0.3, v);
+  // veios claros por dentro (seguem a dobra do ouro)
+  float fio = v * ${f(RIPPLE.veios)} + length(w) * 3.0;
+  float veio = pow(1.0 - abs(sin(fio)), 10.0);
+  // ondulação: brilho que corre pelas camadas do ouro
+  float onda = pow(0.5 + 0.5 * sin(v * ${f(RIPPLE.ondaDensidade)} - uTempo * ${f(RIPPLE.ondaVel)} + w.x * 4.0), ${f(RIPPLE.ondaCurta)});
+  vec3 preto = lin(vec3(0.018, 0.014, 0.01));
+  vec3 queimado = lin(vec3(0.42, 0.14, 0.01)); // borda escura da fita
+  vec3 ambar = lin(vec3(0.95, 0.45, 0.04));
+  vec3 dourado = lin(vec3(1.0, 0.72, 0.16));
+  vec3 claro = lin(vec3(1.0, 0.94, 0.66));
+  vec3 cor = mix(queimado, ambar, smoothstep(lim, lim + 0.12, v));
+  cor = mix(cor, dourado, miolo);
+  cor = mix(cor, claro, veio * 0.7 * smoothstep(lim, lim + 0.1, v));
+  cor = mix(cor, claro, onda * miolo * 0.4);
+  cor = mix(preto, cor, ouro);
+  vec3 brilho = (dourado * ${f(RIPPLE.emissivo)} + claro * onda * miolo * ${f(RIPPLE.ondaForca)} * 0.4) * ouro;
+  float metal = mix(${f(RIPPLE.metal[0])}, ${f(RIPPLE.metal[1])}, ouro);
+  float rugo = mix(${f(RIPPLE.rugosidade[0])}, ${f(RIPPLE.rugosidade[1])}, ouro);
+  return Camo(cor, metal, rugo, brilho, ZERO);
+}
+// --- HELIO (DMZ): cromo vermelho-alaranjado amassado, com manchas quentes e reflexo
+Camo camoHelio(vec3 p, vec3 n) {
+  float t = uTempo * ${f(HELIO.vel)};
+  vec3 q = p * ${f(HELIO.celulas)};
+  vec3 w = vec3(fbm3(q * 0.5 + vec3(0.0, 0.0, t)), fbm3(q * 0.5 + vec3(5.2, 1.3, t)), fbm3(q * 0.5 + vec3(2.1, 7.7, t)));
+  // metal amassado: cristas (1 - |ruído|) em duas escalas; os vales viram os veios escuros
+  float a1 = 1.0 - abs(snoise(q + w * 1.2));
+  float a2 = 1.0 - abs(snoise(q * 2.3 + w * 1.6 + vec3(3.3)));
+  float amassa = a1 * 0.65 + a2 * 0.35;
+  float veio = (1.0 - smoothstep(0.35, 0.7, amassa)) * ${f(HELIO.veios)};
+  // manchas quentes que andam por cima
+  float h = fbm3(p * ${f(HELIO.quentes)} + w * 0.8 + vec3(t * 1.5, t * 0.7, 0.0)) + ${f(HELIO.cobertura)};
+  float quente = smoothstep(0.0, 0.3, h);
+  float branco = smoothstep(0.25, 0.5, h) * smoothstep(0.6, 0.9, amassa);
+  vec3 vermelho = lin(vec3(0.86, 0.1, 0.03));
+  vec3 escuro = lin(vec3(0.38, 0.02, 0.01));
+  vec3 laranja = lin(vec3(1.0, 0.36, 0.08));
+  vec3 claro = lin(vec3(1.0, 0.72, 0.52));
+  vec3 cor = mix(vermelho, escuro, veio);
+  cor = mix(cor, laranja, quente * (1.0 - veio * 0.6));
+  cor = mix(cor, claro, branco * 0.7);
+  // reflexo na diagonal: uma faixa estreita que atravessa a arma a cada intervalo
+  float ciclo = fract(uTempo / ${f(HELIO.feixeIntervalo)});
+  float pos = mix(-6.0, 6.0, ciclo); // de trás para a frente da arma
+  float dist = abs(p.x + p.y * ${f(HELIO.feixeAngulo)} - pos);
+  float feixe = (1.0 - smoothstep(0.0, ${f(HELIO.feixeLargura)}, dist)) * smoothstep(0.0, 0.1, ciclo) * (1.0 - smoothstep(0.9, 1.0, ciclo));
+  cor = mix(cor, claro, feixe * 0.5);
+  vec3 brilho = laranja * quente * ${f(HELIO.emissivo)} + claro * feixe * ${f(HELIO.feixeForca)} * 0.4;
+  float rugo = mix(${f(HELIO.rugosidade[0])}, ${f(HELIO.rugosidade[1])}, veio);
+  return Camo(cor, ${f(HELIO.metal)}, rugo, brilho, ZERO);
+}
+
 Camo camoMaestria(float id, vec3 p, vec3 n) {
   if (id < 4.5) return camoMercurial(p, n);
   if (id < 5.5) return camoPolyatomic(p, n);
-  return camoOrion(p, n);
+  if (id < 6.5) return camoOrion(p, n);
+  if (id < 7.5) return camoParallax(p, n);
+  if (id < 8.5) return camoDamasco(p, n);
+  if (id < 9.5) return camoEmpyros(p, n);
+  if (id < 10.5) return camoChiral(p, n);
+  if (id < 11.5) return camoRipple(p, n);
+  return camoHelio(p, n);
 }
 float vernizMaestria(float id) {
   if (id < 4.5) return ${f(VERNIZ_MAESTRIA[0])};
   if (id < 5.5) return ${f(VERNIZ_MAESTRIA[1])};
-  return ${f(VERNIZ_MAESTRIA[2])};
+  if (id < 6.5) return ${f(VERNIZ_MAESTRIA[2])};
+  if (id < 7.5) return ${f(VERNIZ_MAESTRIA[3])};
+  if (id < 8.5) return ${f(VERNIZ_MAESTRIA[4])};
+  if (id < 9.5) return ${f(VERNIZ_MAESTRIA[5])};
+  if (id < 10.5) return ${f(VERNIZ_MAESTRIA[6])};
+  if (id < 11.5) return ${f(VERNIZ_MAESTRIA[7])};
+  return ${f(VERNIZ_MAESTRIA[8])};
 }
 float irisMaestria(float id) {
   if (id < 4.5) return ${f(IRIS_MAESTRIA[0])};
   if (id < 5.5) return ${f(IRIS_MAESTRIA[1])};
-  return ${f(IRIS_MAESTRIA[2])};
+  if (id < 6.5) return ${f(IRIS_MAESTRIA[2])};
+  if (id < 7.5) return ${f(IRIS_MAESTRIA[3])};
+  if (id < 8.5) return ${f(IRIS_MAESTRIA[4])};
+  if (id < 9.5) return ${f(IRIS_MAESTRIA[5])};
+  if (id < 10.5) return ${f(IRIS_MAESTRIA[6])};
+  if (id < 11.5) return ${f(IRIS_MAESTRIA[7])};
+  return ${f(IRIS_MAESTRIA[8])};
 }
 `;

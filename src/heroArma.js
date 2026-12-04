@@ -22,18 +22,20 @@ gsap.registerPlugin(ScrollTrigger);
 // CONFIGS
 // ---------------------------------------------------------------------------
 export const ARMA_HERO = {
-  escala: 1.32, // tamanho na hero em relação ao preloader (preloader = 1)
+  escala: 1.675, // tamanho na hero em relação ao preloader (preloader = 1); = 1.32 × folga do preloader / 2.6 (a arma da hero fica do mesmo tamanho)
   cresce: 1.5, // s: do tamanho do preloader até o da hero
   atraso: 0.45, // s depois que a hero começa a entrar (espera a cortina passar da arma)
   desce: 0.42, // fração da altura do "GRIND": a arma fica na metade de baixo da palavra (o topo das letras aparece)
   troca: 10, // s parada em cada camo antes de trocar sozinha (dá tempo de curtir a camo)
+  retorno: 2.5, // s: voltando da página para a hero, espera isso antes da próxima troca
+  parada: 0.04, // progresso da rolagem a partir do qual a troca sozinha fica pausada
   varredura: 1.9, // s: varredura de uma camo para a outra (a cortina de cor passa junto)
   giroBase: -0.3, // rad: pose de descanso (lado esquerdo da arma)
   balanco: 0.12, // rad: vai e volta sozinha devagar
   mouse: { y: 0.5, x: 0.16 }, // rad que o mouse gira (para os lados) e inclina (para cima/baixo)
-  flutua: { altura: 0.1, vel: 1.0, balanco: 0.03 }, // unidades / ciclos por s / rad
+  flutua: { altura: 0.127, vel: 1.0, balanco: 0.03 }, // unidades / ciclos por s / rad
   encaixe: [0.3, 1], // faixa da rolagem da hero em que a arma vai da pose da hero para a pose da vitrine
-  troca: 0.995, // progresso da rolagem em que a arma da hero vira a da vitrine
+  passagem: 0.995, // progresso da rolagem em que a arma da hero vira a da vitrine
   volta: { giros: 1, inclina: 0.22, sobe: 0.35 }, // caminho até a vitrine (a rolagem inteira da hero): voltas completas, em ritmo constante / rad de inclinação no meio / unidades que ela sobe no meio do arco
 };
 
@@ -83,6 +85,7 @@ export function criarArmaHero(hero, { aoTrocar } = {}) {
   // a cada troca a varredura muda de sentido (vai do cano à coronha, volta da
   // coronha ao cano) e avisa a hero, que passa a cortina de cor junto
   let idCamo = DIVERGENCIA, troca = null, proxima = Infinity, sentido = 1;
+  let voltou = false; // passou pela vitrine e subiu de novo: a próxima troca espera A.retorno
   const varrer = (id, dur = A.varredura) => {
     if (id === idCamo || troca?.isActive()) return;
     const velho = idCamo;
@@ -110,17 +113,36 @@ export function criarArmaHero(hero, { aoTrocar } = {}) {
   let vitrine = null; // { pivo, camera, canvas } da vitrine, ligado depois que ela existe
   /** liga a arma da vitrine: a da hero se encaixa nela e as duas trocam de lugar */
   function ligarVitrine(v) {
-    vitrine = { pivo: v.pivo, camera: v.camera, canvas: document.querySelector('.vitrine__canvas') };
+    vitrine = { pivo: v.pivo, camera: v.camera, canvas: document.querySelector('.vitrine__canvas'), receber: v.receber, entregar: v.entregar };
     aplicarTroca();
   }
   // antes da troca só a arma da hero aparece; depois, só a da vitrine
   let trocou = null;
   const aplicarTroca = () => {
-    const agora = est.p >= A.troca;
+    const agora = est.p >= A.passagem;
     if (agora === trocou || !vitrine) return;
+    const primeira = trocou === null;
     trocou = agora;
     canvas.style.visibility = agora ? 'hidden' : 'visible';
     vitrine.canvas.style.opacity = agora ? '' : '0';
+    if (primeira) return;
+    // a camo passa de uma arma para a outra junto com a troca de lugar (nada muda
+    // no caminho). Descendo: a vitrine começa com a camo daqui e só então varre
+    // para a dela. Subindo: esta arma assume a camo que estava na vitrine.
+    if (agora) {
+      troca?.progress(1); // termina a varredura em andamento (esta arma já sumiu)
+      vitrine.receber(idCamo, tempo);
+    } else {
+      const v = vitrine.entregar(); // { id, tempo }
+      troca?.kill(); troca = null;
+      U.uCamoA.value = U.uCamoB.value = v.id; U.uTransicao.value = 0;
+      idCamo = v.id;
+      tempo = v.tempo; // mesmo relógio: as camos animadas não saltam
+      // a cor da hero acompanha NA HORA: aqui a hero ainda está fora da tela, então
+      // ninguém vê a troca (uma cortina agora passaria sem a arma mudar junto)
+      aoTrocar?.(v.id, 0, sentido);
+      voltou = true;
+    }
   };
   if (reduzir) varrer(0, 0);
 
@@ -144,9 +166,11 @@ export function criarArmaHero(hero, { aoTrocar } = {}) {
   function quadro(dt, par) {
     tempo += dt;
     U.uTempo.value = tempo;
-    // troca sozinha enquanto está na hero; rolando, vai para a Ouro (a primeira camo da vitrine)
-    if (est.p > 0.04) { proxima = Infinity; if (idCamo !== 0) varrer(0, 0.6); }
-    else if (est.cresce >= 1 && proxima === Infinity && !reduzir) proxima = tempo + A.troca;
+    // troca sozinha enquanto está na hero; rolando, fica parada na camo atual (a
+    // troca para a camo da vitrine acontece lá embaixo, depois da passagem)
+    // (fora da hero fica tudo pausado; ao voltar, a próxima troca vem A.retorno depois)
+    if (est.p > A.parada) proxima = Infinity;
+    else if (est.cresce >= 1 && proxima === Infinity && !reduzir) { proxima = tempo + (voltou ? A.retorno : A.troca); voltou = false; }
     if (tempo > proxima) { proxima = tempo + A.troca + A.varredura; varrer((idCamo + 1) % CAMOS.length); }
 
     const k = est.cresce, F = A.flutua;

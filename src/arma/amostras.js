@@ -13,12 +13,12 @@ export const AMOSTRA = {
   trecho: [-1.8, 1.9], // unidades (x, y) no espaço da arma: de onde a plaquinha copia a camo (longe das peças pretas)
 };
 
-const cache = new Map(); // gera uma vez só por lista de ids (vitrine, loja e maestria reaproveitam)
+const cache = new Map(); // id da camo → imagem (vitrine, preços e Maestria reaproveitam)
 
 /** ids = quais camos fotografar (padrão: as 4 de CAMOS). Devolve as imagens na mesma ordem. */
 export function gerarAmostras(ids = CAMOS.map((c) => c.id)) {
-  const chave = ids.join(',');
-  if (cache.has(chave)) return cache.get(chave);
+  const faltam = ids.filter((id) => !cache.has(id));
+  if (!faltam.length) return ids.map((id) => cache.get(id));
   const canvas = document.createElement('canvas');
   const { renderer, cena } = criarEstudio(canvas);
   renderer.setPixelRatio(1);
@@ -43,16 +43,15 @@ export function gerarAmostras(ids = CAMOS.map((c) => c.id)) {
   const U = materiais.uniforms;
   U.uTempo.value = AMOSTRA.tempo;
   U.uTransicao.value = 0;
-  const imagens = ids.map((id) => {
+  for (const id of faltam) {
     U.uCamoA.value = id;
     renderer.render(cena, camera);
-    return canvas.toDataURL('image/png'); // lido no mesmo instante do render
-  });
+    cache.set(id, canvas.toDataURL('image/png')); // lido no mesmo instante do render
+  }
 
   placa.geometry.dispose();
   materiais.camo.dispose();
   renderer.dispose();
   renderer.forceContextLoss();
-  cache.set(chave, imagens);
-  return imagens;
+  return ids.map((id) => cache.get(id));
 }
