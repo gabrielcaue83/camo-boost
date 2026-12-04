@@ -80,6 +80,7 @@ export function iniciarPreloader({ esperar, aoSair, reduzir }) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.set(0, 0, distanciaCamera(P.fov, camera.aspect, ARMA.comprimento, P.folga, 6.4 * P.folga / 1.18));
+    camera.far = camera.position.z + 20; // no celular em pé a câmera vai longe (~100): um far fixo cortava a arma
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     canto.set(-ARMA.comprimento / 2, ARMA.altura / 2, 0).project(camera);

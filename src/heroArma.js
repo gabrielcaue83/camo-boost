@@ -71,6 +71,7 @@ export function criarArmaHero(hero, { aoTrocar } = {}) {
     camera.aspect = w / h;
     const d = distanciaCamera(P.fov, camera.aspect, ARMA.comprimento, P.folga, 6.4 * P.folga / 1.18);
     camera.position.set(0, 0, d);
+    camera.far = d + 20; // no celular em pé a câmera vai longe (~100): um far fixo cortava a arma
     dCamera = d;
     camera.updateProjectionMatrix();
     const porPx = (2 * d * Math.tan(THREE.MathUtils.degToRad(P.fov / 2))) / h;

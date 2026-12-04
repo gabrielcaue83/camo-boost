@@ -107,6 +107,7 @@ export function iniciarVitrine(secao, { topoHero, lenis } = {}) {
     const folga = celular ? VITRINE.folga.celular : VITRINE.folga.tela;
     camZ = distanciaCamera(VITRINE.fov, camera.aspect, VITRINE.comprimento, folga, 6.4 * folga / 1.18);
     camera.position.set(0, 0, camZ);
+    camera.far = camZ + 20; // a câmera se afasta mais no celular: o far acompanha (senão corta a arma)
     enquadrar();
   };
   medir();
